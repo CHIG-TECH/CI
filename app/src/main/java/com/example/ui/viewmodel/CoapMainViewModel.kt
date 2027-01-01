@@ -3,17 +3,23 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.data.local.OfflineSyncPrefs
 import com.example.data.model.AppLanguage
 import com.example.data.model.AtawhidCurriculum
 import com.example.data.model.BookmarkEntity
+import com.example.data.model.DownloadEntity
+import com.example.data.model.NetworkStatus
 import com.example.data.model.NoteEntity
 import com.example.data.model.QuranProgressEntity
 import com.example.data.model.ReminderEntity
 import com.example.data.model.StageProgressEntity
+import com.example.data.model.StorageSummary
 import com.example.data.model.StudyTaskEntity
+import com.example.data.model.SyncQueueEntity
 import com.example.data.model.ThemeMode
 import com.example.data.model.UserPreferencesState
 import com.example.data.repository.CoapRepository
+import com.example.offline.ConnectivityProvider
 import com.example.ui.navigation.CoapOverlayScreen
 import com.example.ui.navigation.CoapTab
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,10 +31,16 @@ import kotlinx.coroutines.launch
 
 class CoapMainViewModel(
     private val repository: CoapRepository,
+    private val connectivityProvider: ConnectivityProvider,
 ) : ViewModel() {
 
     val preferences: StateFlow<UserPreferencesState> = repository.userPreferences
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserPreferencesState())
+
+    val offlineSyncPrefs: StateFlow<OfflineSyncPrefs> = repository.offlineSyncPrefs
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), OfflineSyncPrefs())
+
+    val networkStatus: StateFlow<NetworkStatus> = connectivityProvider.networkStatus
 
     val bookmarks: StateFlow<List<BookmarkEntity>> = repository.bookmarks
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -48,11 +60,110 @@ class CoapMainViewModel(
     val studyTasks: StateFlow<List<StudyTaskEntity>> = repository.studyTasks
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val downloads: StateFlow<List<DownloadEntity>> = repository.downloads
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val syncQueue: StateFlow<List<SyncQueueEntity>> = repository.syncQueue
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _storageSummary = MutableStateFlow(StorageSummary())
+    val storageSummary: StateFlow<StorageSummary> = _storageSummary.asStateFlow()
+
     private val _selectedTab = MutableStateFlow(CoapTab.HOME)
     val selectedTab: StateFlow<CoapTab> = _selectedTab.asStateFlow()
 
     private val _overlayStack = MutableStateFlow<List<CoapOverlayScreen>>(emptyList())
     val overlayStack: StateFlow<List<CoapOverlayScreen>> = _overlayStack.asStateFlow()
+
+    private var wasOnline = connectivityProvider.networkStatus.value.isOnline
+
+    init {
+        viewModelScope.launch {
+            repository.ensureStarterPacksSeeded()
+            refreshStorageSummary()
+        }
+        viewModelScope.launch {
+            downloads.collect {
+                refreshStorageSummary()
+            }
+        }
+        // Automatically retry eligible downloads and sync queue when returning online
+        viewModelScope.launch {
+            connectivityProvider.networkStatus.collect { status ->
+                if (!wasOnline && status.isOnline) {
+                    repository.retryPendingDownloadsAndSync(
+                        isOnline = true,
+                        wifiOnly = offlineSyncPrefs.value.wifiOnlyDownloads,
+                    )
+                }
+                wasOnline = status.isOnline
+            }
+        }
+    }
+
+    fun refreshStorageSummary() {
+        viewModelScope.launch {
+            _storageSummary.value = repository.getStorageSummary()
+        }
+    }
+
+    fun triggerSyncNow() {
+        val status = connectivityProvider.refreshNow()
+        viewModelScope.launch {
+            repository.retryPendingDownloadsAndSync(
+                isOnline = status.isOnline,
+                wifiOnly = offlineSyncPrefs.value.wifiOnlyDownloads,
+            )
+            refreshStorageSummary()
+        }
+    }
+
+    fun downloadResource(id: String) {
+        viewModelScope.launch {
+            repository.downloadResource(
+                id = id,
+                wifiOnly = offlineSyncPrefs.value.wifiOnlyDownloads,
+                useWorkManager = true,
+            )
+            refreshStorageSummary()
+        }
+    }
+
+    fun pauseDownload(id: String) {
+        viewModelScope.launch {
+            repository.pauseDownload(id)
+            refreshStorageSummary()
+        }
+    }
+
+    fun cancelDownload(id: String) {
+        viewModelScope.launch {
+            repository.cancelDownload(id)
+            refreshStorageSummary()
+        }
+    }
+
+    fun deleteDownload(id: String) {
+        viewModelScope.launch {
+            repository.deleteDownload(id)
+            refreshStorageSummary()
+        }
+    }
+
+    fun cleanTempFiles() {
+        viewModelScope.launch {
+            repository.cleanTempFiles()
+            refreshStorageSummary()
+        }
+    }
+
+    fun setWifiOnlyDownloads(wifiOnly: Boolean) {
+        viewModelScope.launch { repository.setWifiOnlyDownloads(wifiOnly) }
+    }
+
+    suspend fun readOfflineResourceText(localPath: String?): String? {
+        return repository.readOfflineResourceText(localPath)
+    }
 
     fun selectTab(tab: CoapTab) {
         _overlayStack.value = emptyList()
@@ -190,13 +301,20 @@ class CoapMainViewModel(
     }
 
     fun resetAllData() {
-        viewModelScope.launch { repository.resetAllLocalData() }
+        viewModelScope.launch {
+            repository.resetAllLocalData()
+            repository.ensureStarterPacksSeeded()
+            refreshStorageSummary()
+        }
     }
 
-    class Factory(private val repository: CoapRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val repository: CoapRepository,
+        private val connectivityProvider: ConnectivityProvider,
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return CoapMainViewModel(repository) as T
+            return CoapMainViewModel(repository, connectivityProvider) as T
         }
     }
 }

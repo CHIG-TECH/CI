@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.AppLanguage
@@ -14,6 +15,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private val Context.coapDataStore by preferencesDataStore(name = "coap_preferences")
+
+data class OfflineSyncPrefs(
+    val lastSyncAt: Long = 0L,
+    val lastSyncStatus: String = "Local-first ready",
+    val wifiOnlyDownloads: Boolean = false,
+    val starterPacksInitialized: Boolean = false,
+)
 
 class LocalPreferences(private val context: Context) {
     private object Keys {
@@ -25,6 +33,11 @@ class LocalPreferences(private val context: Context) {
         val TASBIH_PHRASE = intPreferencesKey("tasbih_phrase")
         val LOCAL_NOTIFICATIONS = booleanPreferencesKey("local_notifications")
         val RECENT_MODULES = stringPreferencesKey("recent_modules")
+        // Offline-first keys (additive, preserves existing keys)
+        val LAST_SYNC_AT = longPreferencesKey("last_sync_at")
+        val LAST_SYNC_STATUS = stringPreferencesKey("last_sync_status")
+        val WIFI_ONLY_DOWNLOADS = booleanPreferencesKey("wifi_only_downloads")
+        val STARTER_PACKS_INITIALIZED = booleanPreferencesKey("starter_packs_initialized")
     }
 
     val preferences: Flow<UserPreferencesState> = context.coapDataStore.data.map { prefs ->
@@ -44,6 +57,15 @@ class LocalPreferences(private val context: Context) {
             tasbihPhraseIndex = prefs[Keys.TASBIH_PHRASE] ?: 0,
             localNotificationsEnabled = prefs[Keys.LOCAL_NOTIFICATIONS] ?: true,
             recentlyVisitedModuleIds = recent,
+        )
+    }
+
+    val offlineSyncPrefs: Flow<OfflineSyncPrefs> = context.coapDataStore.data.map { prefs ->
+        OfflineSyncPrefs(
+            lastSyncAt = prefs[Keys.LAST_SYNC_AT] ?: 0L,
+            lastSyncStatus = prefs[Keys.LAST_SYNC_STATUS] ?: "Local-first ready",
+            wifiOnlyDownloads = prefs[Keys.WIFI_ONLY_DOWNLOADS] ?: false,
+            starterPacksInitialized = prefs[Keys.STARTER_PACKS_INITIALIZED] ?: false,
         )
     }
 
@@ -80,6 +102,21 @@ class LocalPreferences(private val context: Context) {
             val updated = (listOf(moduleId) + current).take(6)
             prefs[Keys.RECENT_MODULES] = updated.joinToString(",")
         }
+    }
+
+    suspend fun setLastSync(timestamp: Long, status: String) {
+        context.coapDataStore.edit {
+            it[Keys.LAST_SYNC_AT] = timestamp
+            it[Keys.LAST_SYNC_STATUS] = status
+        }
+    }
+
+    suspend fun setWifiOnlyDownloads(wifiOnly: Boolean) {
+        context.coapDataStore.edit { it[Keys.WIFI_ONLY_DOWNLOADS] = wifiOnly }
+    }
+
+    suspend fun setStarterPacksInitialized(done: Boolean) {
+        context.coapDataStore.edit { it[Keys.STARTER_PACKS_INITIALIZED] = done }
     }
 
     suspend fun clearAll() {

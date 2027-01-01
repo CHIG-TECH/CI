@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.MenuBook
@@ -66,12 +67,14 @@ import com.example.data.model.AtawhidCurriculum
 import com.example.data.model.CoapIdentity
 import com.example.data.model.LocalizedStrings
 import com.example.data.model.ModulesCatalog
+import com.example.data.model.NetworkStatus
 import com.example.data.model.StageProgressEntity
 import com.example.data.model.ToolsCatalog
 import com.example.ui.components.ArabicScriptText
 import com.example.ui.components.CoapAsyncArt
 import com.example.ui.components.CoapBrandEmblem
 import com.example.ui.components.GoldOrnamentDivider
+import com.example.ui.components.NoticeBanner
 import com.example.ui.components.PillBadge
 import com.example.ui.components.QuickMetricPill
 import com.example.ui.components.SectionHeader
@@ -86,6 +89,8 @@ import com.example.ui.theme.CoapTeal
 fun HomeScreen(
     strings: LocalizedStrings,
     language: AppLanguage,
+    networkStatus: NetworkStatus,
+    downloadedCount: Int,
     stageProgress: List<StageProgressEntity>,
     recentModuleIds: List<String>,
     bookmarkCount: Int,
@@ -95,6 +100,8 @@ fun HomeScreen(
     onOpenModules: () -> Unit,
     onOpenModule: (String) -> Unit,
     onOpenTools: () -> Unit,
+    onOpenDownloads: () -> Unit,
+    onOpenDuaQuran: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -137,9 +144,16 @@ fun HomeScreen(
             .background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(bottom = 28.dp),
     ) {
-        // Top breathing room below persistent PortalTopHeader
+        // Top breathing room below persistent PortalTopHeader + friendly offline indicator
         item {
             Spacer(Modifier.height(14.dp))
+            if (!networkStatus.isOnline) {
+                NoticeBanner(
+                    text = strings.offlineBannerBody,
+                    isWarning = true,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                )
+            }
         }
 
         // Full Hero Courtyard Banner
@@ -236,16 +250,16 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                 )
                 QuickMetricPill(
-                    label = "Modules",
-                    value = "14",
+                    label = "Offline Packs",
+                    value = "$downloadedCount",
                     accent = CoapTeal,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).clickable(onClick = onOpenDownloads),
                 )
                 QuickMetricPill(
                     label = "Saved",
                     value = "$bookmarkCount",
                     accent = CoapEmerald,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).clickable(onClick = onOpenBookmarks),
                 )
             }
         }
@@ -392,22 +406,22 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {
-                    QuickActionTile("COAP AI", Icons.Rounded.AutoAwesome, CoapTeal, onOpenAi)
+                    QuickActionTile("Downloads", Icons.Rounded.Download, CoapTeal, onOpenDownloads)
+                }
+                item {
+                    QuickActionTile("Qur’an & Du’a", Icons.Rounded.MenuBook, CoapEmerald, onOpenDuaQuran)
+                }
+                item {
+                    QuickActionTile("COAP AI", Icons.Rounded.AutoAwesome, CoapGold, onOpenAi)
                 }
                 item {
                     QuickActionTile("New Muslim", Icons.Rounded.Favorite, CoapEmerald) { onOpenModule("new_muslim") }
                 }
                 item {
-                    QuickActionTile("Tasbih & Tools", Icons.Rounded.TouchApp, CoapGold, onOpenTools)
-                }
-                item {
-                    QuickActionTile("Library", Icons.Rounded.MenuBook, CoapNavy) { onOpenModule("library") }
+                    QuickActionTile("Tasbih & Tools", Icons.Rounded.TouchApp, CoapNavy, onOpenTools)
                 }
                 item {
                     QuickActionTile("Contact", Icons.Rounded.Call, CoapTeal) { onOpenModule("contact") }
-                }
-                item {
-                    QuickActionTile("14 Modules", Icons.Rounded.GridView, CoapEmerald, onOpenModules)
                 }
             }
         }

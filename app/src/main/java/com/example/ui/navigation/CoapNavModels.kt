@@ -14,4 +14,7 @@ sealed interface CoapOverlayScreen {
     data object Settings : CoapOverlayScreen
     data object Bookmarks : CoapOverlayScreen
     data object Search : CoapOverlayScreen
+    data object Downloads : CoapOverlayScreen
+    data object DuaQuran : CoapOverlayScreen
+    data class OfflineReader(val downloadId: String) : CoapOverlayScreen
 }

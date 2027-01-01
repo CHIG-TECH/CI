@@ -21,12 +21,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
@@ -57,7 +61,9 @@ import com.example.data.model.AtawhidCurriculum
 import com.example.data.model.CoapIdentity
 import com.example.data.model.LocalizedStrings
 import com.example.data.model.ModulesCatalog
+import com.example.data.model.NetworkStatus
 import com.example.ui.navigation.CoapTab
+import com.example.ui.theme.CoapEmerald
 import com.example.ui.theme.CoapGold
 import com.example.ui.theme.CoapGoldBright
 import com.example.ui.theme.CoapNavy
@@ -68,6 +74,7 @@ fun PortalTopHeader(
     strings: LocalizedStrings,
     currentLanguage: AppLanguage,
     isDarkTheme: Boolean,
+    networkStatus: NetworkStatus,
     showMenuButton: Boolean,
     selectedTab: CoapTab,
     showWideNavLinks: Boolean,
@@ -76,6 +83,7 @@ fun PortalTopHeader(
     onSelectLanguage: (AppLanguage) -> Unit,
     onToggleTheme: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenDownloads: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -148,6 +156,40 @@ fun PortalTopHeader(
                 }
 
                 Spacer(Modifier.weight(1f))
+
+                // Compact live Online/Offline status pill (tappable -> Download Centre & Sync)
+                Surface(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(onClick = onOpenDownloads)
+                        .padding(end = 6.dp)
+                        .testTag("portal_network_status_pill"),
+                    color = if (networkStatus.isOnline) {
+                        CoapEmerald.copy(alpha = 0.14f)
+                    } else {
+                        CoapGold.copy(alpha = 0.2f)
+                    },
+                    shape = RoundedCornerShape(999.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (networkStatus.isOnline) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
+                            contentDescription = if (networkStatus.isOnline) strings.onlineLabel else strings.offlineLabel,
+                            tint = if (networkStatus.isOnline) CoapEmerald else CoapGold,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = if (networkStatus.isOnline) strings.onlineLabel else strings.offlineLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (networkStatus.isOnline) CoapEmerald else CoapGold,
+                            maxLines = 1,
+                        )
+                    }
+                }
 
                 Box {
                     Surface(
@@ -273,6 +315,8 @@ fun PortalSidebarContent(
     onSelectTab: (CoapTab) -> Unit,
     onOpenStage: (Int) -> Unit,
     onOpenModule: (String) -> Unit,
+    onOpenDownloads: () -> Unit,
+    onOpenDuaQuran: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -322,6 +366,8 @@ fun PortalSidebarContent(
         SidebarItem(strings.navAi, Icons.Rounded.AutoAwesome, selectedTab == CoapTab.AI) { onSelectTab(CoapTab.AI) }
         SidebarItem(strings.navModules, Icons.Rounded.GridView, selectedTab == CoapTab.MODULES) { onSelectTab(CoapTab.MODULES) }
         SidebarItem(strings.navTools, Icons.Rounded.Build, selectedTab == CoapTab.TOOLS) { onSelectTab(CoapTab.TOOLS) }
+        SidebarItem(strings.downloadCentreTitle, Icons.Rounded.Download, false, onOpenDownloads)
+        SidebarItem(strings.duaQuranTitle, Icons.Rounded.MenuBook, false, onOpenDuaQuran)
 
         Spacer(Modifier.height(14.dp))
         SidebarSectionLabel("ATAWHID 7 STAGES")

@@ -75,6 +75,7 @@ import com.example.data.model.AppLanguage
 import com.example.data.model.ChatMessage
 import com.example.data.model.LocalizedStrings
 import com.example.ui.components.CoapAsyncArt
+import com.example.ui.components.NoticeBanner
 import com.example.ui.components.PillBadge
 import com.example.ui.theme.AmiriArabicFont
 import com.example.ui.theme.CoapGold
@@ -89,10 +90,14 @@ import com.example.ui.viewmodel.CoapAiState
 fun AiAssistantScreen(
     aiState: CoapAiState,
     strings: LocalizedStrings,
+    isOnline: Boolean,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSendPrompt: (String) -> Unit,
     onClearChat: () -> Unit,
     onDismissError: () -> Unit,
+    onOpenAtawhid: () -> Unit,
+    onOpenDuaQuran: () -> Unit,
+    onOpenDownloads: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -249,6 +254,44 @@ fun AiAssistantScreen(
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                         modifier = Modifier.padding(top = 6.dp),
                     )
+                }
+            }
+        }
+
+        // Strict Offline Boundary (never pretends an AI response was generated offline)
+        if (!isOnline) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                NoticeBanner(
+                    text = "${strings.aiOfflineTitle} — ${strings.aiOfflineBody}",
+                    isWarning = true,
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        FilterChip(
+                            selected = false,
+                            onClick = onOpenAtawhid,
+                            label = { Text("${strings.aiLocalGuideBadge}: ATAWHID") },
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = false,
+                            onClick = onOpenDuaQuran,
+                            label = { Text(strings.duaQuranTitle) },
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = false,
+                            onClick = onOpenDownloads,
+                            label = { Text(strings.downloadCentreTitle) },
+                        )
+                    }
                 }
             }
         }

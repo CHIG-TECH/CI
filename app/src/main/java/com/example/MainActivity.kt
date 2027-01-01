@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -56,9 +57,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ai.configureAppCheck
 import com.example.data.local.CoapDatabase
 import com.example.data.local.LocalPreferences
+import com.example.data.model.DownloadStatus
+import com.example.data.model.SyncStatus
 import com.example.data.model.ThemeMode
 import com.example.data.model.stringsFor
 import com.example.data.repository.CoapRepository
+import com.example.offline.AndroidNetworkMonitor
+import com.example.offline.DownloadStorageManager
 import com.example.ui.components.PortalSidebarContent
 import com.example.ui.components.PortalTopHeader
 import com.example.ui.navigation.CoapOverlayScreen
@@ -67,9 +72,12 @@ import com.example.ui.screens.AiAssistantScreen
 import com.example.ui.screens.AtawhidScreen
 import com.example.ui.screens.AtawhidStageDetailScreen
 import com.example.ui.screens.BookmarksScreen
+import com.example.ui.screens.DownloadsScreen
+import com.example.ui.screens.DuaQuranOfflineScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.ModuleDetailScreen
 import com.example.ui.screens.ModulesHubScreen
+import com.example.ui.screens.OfflineReaderScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.ToolsScreen
@@ -105,27 +113,53 @@ private data class NavItem(
 @Composable
 private fun CoapSuperAppRoot() {
     val context = LocalContext.current
-    val repository = remember(context) {
-        val db = CoapDatabase.getInstance(context)
-        CoapRepository(db.coapDao(), LocalPreferences(context))
+    val appContext = context.applicationContext
+
+    val networkMonitor = remember(appContext) { AndroidNetworkMonitor(appContext) }
+    DisposableEffect(networkMonitor) {
+        onDispose { networkMonitor.unregister() }
     }
 
-    val mainViewModel: CoapMainViewModel = viewModel(factory = CoapMainViewModel.Factory(repository))
-    val aiViewModel: CoapAiViewModel = viewModel()
+    val repository = remember(appContext) {
+        val db = CoapDatabase.getInstance(appContext)
+        CoapRepository(
+            dao = db.coapDao(),
+            preferences = LocalPreferences(appContext),
+            storageManager = DownloadStorageManager(appContext),
+            appContext = appContext,
+        )
+    }
+
+    val mainViewModel: CoapMainViewModel = viewModel(
+        factory = CoapMainViewModel.Factory(repository, networkMonitor)
+    )
+    val aiViewModel: CoapAiViewModel = viewModel(
+        factory = CoapAiViewModel.Factory(repository, networkMonitor)
+    )
 
     val prefs by mainViewModel.preferences.collectAsStateWithLifecycle()
+    val syncPrefs by mainViewModel.offlineSyncPrefs.collectAsStateWithLifecycle()
+    val networkStatus by mainViewModel.networkStatus.collectAsStateWithLifecycle()
     val bookmarks by mainViewModel.bookmarks.collectAsStateWithLifecycle()
     val notes by mainViewModel.notes.collectAsStateWithLifecycle()
     val stageProgress by mainViewModel.stageProgress.collectAsStateWithLifecycle()
     val reminders by mainViewModel.reminders.collectAsStateWithLifecycle()
     val quranProgress by mainViewModel.quranProgress.collectAsStateWithLifecycle()
     val studyTasks by mainViewModel.studyTasks.collectAsStateWithLifecycle()
+    val downloads by mainViewModel.downloads.collectAsStateWithLifecycle()
+    val syncQueue by mainViewModel.syncQueue.collectAsStateWithLifecycle()
+    val storageSummary by mainViewModel.storageSummary.collectAsStateWithLifecycle()
     val selectedTab by mainViewModel.selectedTab.collectAsStateWithLifecycle()
     val overlayStack by mainViewModel.overlayStack.collectAsStateWithLifecycle()
     val aiState by aiViewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(prefs.language) {
         aiViewModel.setLanguage(prefs.language)
+    }
+
+    val downloadedCount = remember(downloads) { downloads.count { it.status == DownloadStatus.COMPLETED } }
+    val pendingQueueCount = remember(syncQueue) {
+        syncQueue.count { it.status == SyncStatus.PENDING || it.status == SyncStatus.FAILED }
     }
 
     val darkTheme = when (prefs.themeMode) {
@@ -211,6 +245,7 @@ private fun CoapSuperAppRoot() {
                                 strings = strings,
                                 currentLanguage = prefs.language,
                                 isDarkTheme = darkTheme,
+                                networkStatus = networkStatus,
                                 showMenuButton = !isWidePortal,
                                 selectedTab = selectedTab,
                                 showWideNavLinks = isWidePortal,
@@ -222,6 +257,7 @@ private fun CoapSuperAppRoot() {
                                 },
                                 onToggleTheme = toggleThemeQuick,
                                 onOpenSearch = { mainViewModel.openOverlay(CoapOverlayScreen.Search) },
+                                onOpenDownloads = { mainViewModel.openOverlay(CoapOverlayScreen.Downloads) },
                                 onOpenBookmarks = { mainViewModel.openOverlay(CoapOverlayScreen.Bookmarks) },
                                 onOpenSettings = { mainViewModel.openOverlay(CoapOverlayScreen.Settings) },
                             )
@@ -239,6 +275,12 @@ private fun CoapSuperAppRoot() {
                                     },
                                     onOpenModule = {
                                         mainViewModel.openOverlay(CoapOverlayScreen.ModuleDetail(it))
+                                    },
+                                    onOpenDownloads = {
+                                        mainViewModel.openOverlay(CoapOverlayScreen.Downloads)
+                                    },
+                                    onOpenDuaQuran = {
+                                        mainViewModel.openOverlay(CoapOverlayScreen.DuaQuran)
                                     },
                                     onOpenBookmarks = { mainViewModel.openOverlay(CoapOverlayScreen.Bookmarks) },
                                     onOpenSettings = { mainViewModel.openOverlay(CoapOverlayScreen.Settings) },
@@ -299,11 +341,17 @@ private fun CoapSuperAppRoot() {
                                                 SettingsScreen(
                                                     strings = strings,
                                                     preferences = prefs,
+                                                    storageSummary = storageSummary,
+                                                    syncPrefs = syncPrefs,
+                                                    pendingQueueCount = pendingQueueCount,
                                                     onBack = { mainViewModel.popOverlay() },
                                                     onSelectLanguage = { mainViewModel.setLanguage(it) },
                                                     onSelectTheme = { mainViewModel.setThemeMode(it) },
                                                     onFontScaleChange = { mainViewModel.setFontScale(it) },
                                                     onToggleNotifications = { mainViewModel.setNotificationsEnabled(it) },
+                                                    onToggleWifiOnly = { mainViewModel.setWifiOnlyDownloads(it) },
+                                                    onOpenDownloads = { mainViewModel.openOverlay(CoapOverlayScreen.Downloads) },
+                                                    onSyncNow = { mainViewModel.triggerSyncNow() },
                                                     onResetData = { mainViewModel.resetAllData() },
                                                 )
                                             }
@@ -328,6 +376,8 @@ private fun CoapSuperAppRoot() {
                                             CoapOverlayScreen.Search -> {
                                                 SearchScreen(
                                                     strings = strings,
+                                                    downloads = downloads,
+                                                    notes = notes,
                                                     onBack = { mainViewModel.popOverlay() },
                                                     onOpenStage = {
                                                         mainViewModel.openOverlay(CoapOverlayScreen.AtawhidStageDetail(it))
@@ -335,6 +385,50 @@ private fun CoapSuperAppRoot() {
                                                     onOpenModule = {
                                                         mainViewModel.openOverlay(CoapOverlayScreen.ModuleDetail(it))
                                                     },
+                                                    onOpenDuaQuran = {
+                                                        mainViewModel.openOverlay(CoapOverlayScreen.DuaQuran)
+                                                    },
+                                                    onOpenDownloadReader = {
+                                                        mainViewModel.openOverlay(CoapOverlayScreen.OfflineReader(it))
+                                                    },
+                                                )
+                                            }
+
+                                            CoapOverlayScreen.Downloads -> {
+                                                DownloadsScreen(
+                                                    strings = strings,
+                                                    downloads = downloads,
+                                                    storageSummary = storageSummary,
+                                                    networkStatus = networkStatus,
+                                                    syncPrefs = syncPrefs,
+                                                    pendingQueueCount = pendingQueueCount,
+                                                    onBack = { mainViewModel.popOverlay() },
+                                                    onDownload = { mainViewModel.downloadResource(it) },
+                                                    onPause = { mainViewModel.pauseDownload(it) },
+                                                    onCancel = { mainViewModel.cancelDownload(it) },
+                                                    onDelete = { mainViewModel.deleteDownload(it) },
+                                                    onOpenReader = {
+                                                        mainViewModel.openOverlay(CoapOverlayScreen.OfflineReader(it))
+                                                    },
+                                                    onCleanTempFiles = { mainViewModel.cleanTempFiles() },
+                                                    onSyncNow = { mainViewModel.triggerSyncNow() },
+                                                    onToggleWifiOnly = { mainViewModel.setWifiOnlyDownloads(it) },
+                                                )
+                                            }
+
+                                            CoapOverlayScreen.DuaQuran -> {
+                                                DuaQuranOfflineScreen(
+                                                    strings = strings,
+                                                    onBack = { mainViewModel.popOverlay() },
+                                                )
+                                            }
+
+                                            is CoapOverlayScreen.OfflineReader -> {
+                                                val item = downloads.firstOrNull { it.id == topOverlay.downloadId }
+                                                OfflineReaderScreen(
+                                                    download = item,
+                                                    onBack = { mainViewModel.popOverlay() },
+                                                    readText = { path -> mainViewModel.readOfflineResourceText(path) },
                                                 )
                                             }
                                         }
@@ -344,6 +438,8 @@ private fun CoapSuperAppRoot() {
                                                 CoapTab.HOME -> HomeScreen(
                                                     strings = strings,
                                                     language = prefs.language,
+                                                    networkStatus = networkStatus,
+                                                    downloadedCount = downloadedCount,
                                                     stageProgress = stageProgress,
                                                     recentModuleIds = prefs.recentlyVisitedModuleIds,
                                                     bookmarkCount = bookmarks.size,
@@ -357,6 +453,12 @@ private fun CoapSuperAppRoot() {
                                                         mainViewModel.openOverlay(CoapOverlayScreen.ModuleDetail(it))
                                                     },
                                                     onOpenTools = { mainViewModel.selectTab(CoapTab.TOOLS) },
+                                                    onOpenDownloads = {
+                                                        mainViewModel.openOverlay(CoapOverlayScreen.Downloads)
+                                                    },
+                                                    onOpenDuaQuran = {
+                                                        mainViewModel.openOverlay(CoapOverlayScreen.DuaQuran)
+                                                    },
                                                     onOpenSearch = { mainViewModel.openOverlay(CoapOverlayScreen.Search) },
                                                     onOpenBookmarks = { mainViewModel.openOverlay(CoapOverlayScreen.Bookmarks) },
                                                     onOpenSettings = { mainViewModel.openOverlay(CoapOverlayScreen.Settings) },
@@ -374,6 +476,7 @@ private fun CoapSuperAppRoot() {
                                                 CoapTab.AI -> AiAssistantScreen(
                                                     aiState = aiState,
                                                     strings = strings,
+                                                    isOnline = networkStatus.isOnline,
                                                     onSelectLanguage = {
                                                         aiViewModel.setLanguage(it)
                                                         mainViewModel.setLanguage(it)
@@ -381,6 +484,9 @@ private fun CoapSuperAppRoot() {
                                                     onSendPrompt = { aiViewModel.sendPrompt(it) },
                                                     onClearChat = { aiViewModel.clearChat() },
                                                     onDismissError = { aiViewModel.dismissError() },
+                                                    onOpenAtawhid = { mainViewModel.selectTab(CoapTab.ATAWHID) },
+                                                    onOpenDuaQuran = { mainViewModel.openOverlay(CoapOverlayScreen.DuaQuran) },
+                                                    onOpenDownloads = { mainViewModel.openOverlay(CoapOverlayScreen.Downloads) },
                                                 )
 
                                                 CoapTab.MODULES -> ModulesHubScreen(
@@ -446,6 +552,14 @@ private fun CoapSuperAppRoot() {
                                 onOpenModule = {
                                     scope.launch { drawerState.close() }
                                     mainViewModel.openOverlay(CoapOverlayScreen.ModuleDetail(it))
+                                },
+                                onOpenDownloads = {
+                                    scope.launch { drawerState.close() }
+                                    mainViewModel.openOverlay(CoapOverlayScreen.Downloads)
+                                },
+                                onOpenDuaQuran = {
+                                    scope.launch { drawerState.close() }
+                                    mainViewModel.openOverlay(CoapOverlayScreen.DuaQuran)
                                 },
                                 onOpenBookmarks = {
                                     scope.launch { drawerState.close() }

@@ -21,8 +21,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -48,33 +51,54 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.data.local.OfflineSyncPrefs
 import com.example.data.model.AppLanguage
 import com.example.data.model.AtawhidCurriculum
 import com.example.data.model.BookmarkEntity
 import com.example.data.model.CoapIdentity
+import com.example.data.model.DownloadEntity
+import com.example.data.model.DownloadStatus
 import com.example.data.model.LocalizedStrings
 import com.example.data.model.ModulesCatalog
+import com.example.data.model.NoteEntity
+import com.example.data.model.StarterContentCatalog
+import com.example.data.model.StorageSummary
 import com.example.data.model.ThemeMode
 import com.example.data.model.UserPreferencesState
+import com.example.offline.DownloadStorageManager
 import com.example.ui.components.NoticeBanner
 import com.example.ui.components.OverlayTopBar
 import com.example.ui.components.PillBadge
 import com.example.ui.theme.CoapError
 import com.example.ui.theme.CoapGold
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
     strings: LocalizedStrings,
     preferences: UserPreferencesState,
+    storageSummary: StorageSummary,
+    syncPrefs: OfflineSyncPrefs,
+    pendingQueueCount: Int,
     onBack: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (ThemeMode) -> Unit,
     onFontScaleChange: (Float) -> Unit,
     onToggleNotifications: (Boolean) -> Unit,
+    onToggleWifiOnly: (Boolean) -> Unit,
+    onOpenDownloads: () -> Unit,
+    onSyncNow: () -> Unit,
     onResetData: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
     var showResetDialog by remember { mutableStateOf(false) }
+
+    val lastSyncFormatted = remember(syncPrefs.lastSyncAt) {
+        if (syncPrefs.lastSyncAt <= 0L) "Not yet"
+        else SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(syncPrefs.lastSyncAt))
+    }
 
     Column(
         modifier = Modifier
@@ -147,6 +171,52 @@ fun SettingsScreen(
                 }
             }
 
+            // Offline Storage & Sync Management Card
+            item {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Offline Storage & Synchronisation", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "${strings.storageUsedLabel}: ${DownloadStorageManager.formatBytes(storageSummary.downloadedBytes)} (${storageSummary.completedCount} files) · ${strings.freeSpaceLabel}: ${DownloadStorageManager.formatBytes(storageSummary.freeDeviceBytes)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            "${strings.lastSyncLabel}: $lastSyncFormatted (${syncPrefs.lastSyncStatus}) · ${strings.pendingQueueLabel}: $pendingQueueCount",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(strings.wifiOnlyLabel, style = MaterialTheme.typography.bodyMedium)
+                            Switch(
+                                checked = syncPrefs.wifiOnlyDownloads,
+                                onCheckedChange = onToggleWifiOnly,
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = onOpenDownloads, modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Rounded.Download, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(strings.downloadCentreTitle)
+                            }
+                            OutlinedButton(onClick = onSyncNow) {
+                                Icon(Icons.Rounded.Sync, contentDescription = null)
+                                Spacer(Modifier.width(4.dp))
+                                Text("Sync")
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 Card(
                     shape = RoundedCornerShape(18.dp),
@@ -190,7 +260,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            "COAP AI prompts are sent securely via Firebase AI Logic (App Check) to generate educational replies; no personal accounts or cloud databases are maintained.",
+                            "Offline downloads live strictly inside app-private Android storage with zero broad storage permissions and no plaintext passwords or credentials. COAP AI requests use Firebase AI Logic with App Check only when online.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -237,7 +307,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = { Text("Reset Local Data?") },
-            text = { Text("This will clear your local ATAWHID progress, bookmarks, notes, study planner, reminders, and preferences on this device.") },
+            text = { Text("This will clear your local ATAWHID progress, bookmarks, notes, saved AI history, study planner, reminders, and preferences on this device.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -323,9 +393,13 @@ fun BookmarksScreen(
 @Composable
 fun SearchScreen(
     strings: LocalizedStrings,
+    downloads: List<DownloadEntity>,
+    notes: List<NoteEntity>,
     onBack: () -> Unit,
     onOpenStage: (Int) -> Unit,
     onOpenModule: (String) -> Unit,
+    onOpenDuaQuran: () -> Unit,
+    onOpenDownloadReader: (String) -> Unit,
 ) {
     BackHandler(onBack = onBack)
     var query by rememberSaveable { mutableStateOf("") }
@@ -345,13 +419,33 @@ fun SearchScreen(
                 m.sections.any { it.title.lowercase().contains(q) }
         }
     }
+    val duaHits = remember(q) {
+        StarterContentCatalog.dailyDuasAndDhikr.filter { d ->
+            q.isNotEmpty() && (d.title.lowercase().contains(q) || d.englishMeaning.lowercase().contains(q) || d.chichewaNote.lowercase().contains(q))
+        }
+    }
+    val surahHits = remember(q) {
+        StarterContentCatalog.verifiedShortSurahs.filter { s ->
+            q.isNotEmpty() && (s.name.lowercase().contains(q) || s.englishMeaning.lowercase().contains(q) || s.chichewaOverview.lowercase().contains(q))
+        }
+    }
+    val downloadHits = remember(q, downloads) {
+        downloads.filter { d ->
+            d.status == DownloadStatus.COMPLETED && (q.isEmpty() || d.title.lowercase().contains(q) || d.description.lowercase().contains(q))
+        }
+    }
+    val noteHits = remember(q, notes) {
+        notes.filter { n ->
+            q.isNotEmpty() && (n.title.lowercase().contains(q) || n.content.lowercase().contains(q))
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        OverlayTopBar(title = "Search COAP", onBack = onBack)
+        OverlayTopBar(title = "Offline Local Search", subtitle = "Searches modules, ATAWHID, Qur’an, Du’a, downloads & notes", onBack = onBack)
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -377,6 +471,68 @@ fun SearchScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (downloadHits.isNotEmpty()) {
+                item { Text("Downloaded Offline Files (${downloadHits.size})", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
+                items(downloadHits, key = { "dh_${it.id}" }) { item ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenDownloadReader(item.id) },
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(item.title, style = MaterialTheme.typography.titleMedium)
+                            Text("OFFLINE READY · ${item.language}", style = MaterialTheme.typography.labelSmall, color = CoapGold)
+                        }
+                    }
+                }
+            }
+            if (surahHits.isNotEmpty() || duaHits.isNotEmpty()) {
+                item { Text("Qur’an & Daily Du’a Matches", style = MaterialTheme.typography.titleSmall, color = CoapGold) }
+                items(surahHits, key = { "su_${it.number}" }) { s ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenDuaQuran),
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text("Surah ${s.number}: ${s.name}", style = MaterialTheme.typography.titleMedium)
+                            Text(s.englishMeaning, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                        }
+                    }
+                }
+                items(duaHits, key = { "du_${it.id}" }) { d ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenDuaQuran),
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(d.title, style = MaterialTheme.typography.titleMedium)
+                            Text(d.englishMeaning, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                        }
+                    }
+                }
+            }
+            if (noteHits.isNotEmpty()) {
+                item { Text("Local Study Notes (${noteHits.size})", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
+                items(noteHits, key = { "nt_${it.id}" }) { n ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(n.title, style = MaterialTheme.typography.titleSmall)
+                            Text(n.content, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                        }
+                    }
+                }
+            }
             if (stageHits.isNotEmpty()) {
                 item { Text("ATAWHID Stages", style = MaterialTheme.typography.titleSmall, color = CoapGold) }
                 items(stageHits, key = { "sh_${it.number}" }) { stage ->
