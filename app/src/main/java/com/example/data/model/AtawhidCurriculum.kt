@@ -1,0 +1,522 @@
+package com.example.data.model
+
+object AtawhidCurriculum {
+    val stages: List<AtawhidStage> = listOf(
+        AtawhidStage(
+            number = 1,
+            letter = "A",
+            title = "Allāh",
+            arabicTitle = "الله",
+            subtitle = "Knowing the One True Creator",
+            overview = "The ATAWHID journey begins with the foundational question of existence: Who is our Creator? Islam teaches direct, unmediated knowledge of Allāh — the One, Eternal, All-Merciful Lord of all worlds.",
+            learningObjectives = listOf(
+                "Describe who Allāh is according to authentic Islamic teachings.",
+                "Reflect on Surah Al-Ikhlas as a concise definition of Allāh’s oneness.",
+                "Appreciate the harmony of Allāh’s Mercy, Wisdom, and Justice in daily life.",
+            ),
+            lessons = listOf(
+                AtawhidLesson(
+                    id = "a1_l1",
+                    title = "Who is Allāh?",
+                    arabicKey = "قُلْ هُوَ اللَّهُ أَحَدٌ",
+                    summary = "Allāh is the Arabic name for the One God — the same Creator worshiped by Abraham, Moses, Jesus, and Muhammad ﷺ.",
+                    body = listOf(
+                        "The word 'Allāh' is not the name of a tribal or regional deity. It is used by Arabic-speaking Muslims, Christians, and Jews alike to refer to the Supreme Creator of the heavens and the earth.",
+                        "In Surah Al-Ikhlas (112:1–4), Allāh reveals His core description in four concise verses: He is One (Ahad), the Eternal Refuge (As-Samad), He neither begets nor is born, and there is none comparable to Him.",
+                        "Knowing Allāh removes confusion about intermediary gods, idols, or human limitations placed upon the Divine. Allāh is closer to us than our own hearts yet completely transcendent above His creation.",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Al-Ikhlas (112:1–4)",
+                ),
+                AtawhidLesson(
+                    id = "a1_l2",
+                    title = "Names & Attributes of Mercy",
+                    arabicKey = "الرَّحْمَٰنُ الرَّحِيمُ",
+                    summary = "Allāh introduces Himself first and foremost through Mercy — Ar-Rahman (The Most Compassionate) and Ar-Rahim (The Most Merciful).",
+                    body = listOf(
+                        "Every Surah of the Qur’an (except Surah At-Tawbah) opens with 'Bismillahir-Rahmanir-Rahim' — In the name of Allāh, the Most Gracious, the Most Merciful.",
+                        "Understanding Allāh’s Beautiful Names (Al-Asma al-Husna) shapes our character: knowing He is Al-Hearing teaches mindfulness of speech; knowing He is Al-Forgiving opens the door of hope; knowing He is Al-Just teaches integrity.",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Al-Fatihah (1:1–3), Surah Al-Hashr (59:22–24)",
+                ),
+                AtawhidLesson(
+                    id = "a1_l3",
+                    title = "Direct Relationship With Allāh",
+                    summary = "In Islam, every human being can call directly upon Allāh without needing an intermediary priest or saint.",
+                    body = listOf(
+                        "Allāh encourages sincere supplication (du‘a) in any language and at any time. He hears quiet whispers and answers with what is wisest and best.",
+                        "This direct bond brings deep serenity: you are never alone, never unheard, and never beyond sincere repentance (tawbah).",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Al-Baqarah (2:186)",
+                ),
+            ),
+            practicalExamples = listOf(
+                "Pause before meals and daily tasks to say 'Bismillah' (In the name of Allāh), turning routine moments into remembrance.",
+                "Spend two quiet minutes after dawn or evening making a personal du‘a to Allāh in your own language.",
+                "Pick one Name of Allāh each week (such as As-Salam, The Source of Peace) and reflect on how to embody peace toward others.",
+            ),
+            reflectionQuestions = listOf(
+                "How does knowing Allāh as completely merciful and just change the way you view life’s challenges?",
+                "What does it mean personally that you can speak directly to Allāh without an intermediary?",
+                "Which of Allāh’s attributes brings you the most comfort today, and why?",
+            ),
+            assessment = listOf(
+                QuizQuestion(
+                    id = "a1_q1",
+                    question = "Which Surah of the Qur’an is known as the concise declaration of Allāh’s pure oneness?",
+                    options = listOf("Surah Al-Ikhlas (112)", "Surah Al-Fil (105)", "Surah Al-Kawthar (108)", "Surah Al-Asr (103)"),
+                    correctIndex = 0,
+                    explanation = "Surah Al-Ikhlas (112:1–4) clearly states that Allāh is One, Eternal, neither begets nor is born, and has no equal.",
+                ),
+                QuizQuestion(
+                    id = "a1_q2",
+                    question = "Who can call directly upon Allāh in du‘a (supplication)?",
+                    options = listOf("Only trained scholars", "Only Arabic speakers", "Every person directly without intermediaries", "Only inside a mosque"),
+                    correctIndex = 2,
+                    explanation = "Surah Al-Baqarah (2:186) reassures believers that Allāh is near and responds to the call of anyone who supplicates directly to Him.",
+                ),
+                QuizQuestion(
+                    id = "a1_q3",
+                    question = "What do the names Ar-Rahman and Ar-Rahim emphasize?",
+                    options = listOf("Allāh’s overwhelming Mercy and Compassion", "Only worldly wealth", "Historical events only", "Specific geographical regions"),
+                    correctIndex = 0,
+                    explanation = "Both names stem from the Arabic root for mercy (rahmah), underscoring Allāh’s vast and continuous compassion.",
+                ),
+            ),
+        ),
+        AtawhidStage(
+            number = 2,
+            letter = "T",
+            title = "Tawheed",
+            arabicTitle = "التوحيد",
+            subtitle = "Pure Monotheism — The Core Message of All Prophets",
+            overview = "Tawheed is the heartbeat of Islam: affirming the absolute oneness of Allāh in Lordship, Worship, and Names & Attributes. Every prophet — from Nuh and Ibrahim to Musa, Isa, and Muhammad ﷺ — taught Tawheed.",
+            learningObjectives = listOf(
+                "Identify the three commonly taught categories of Tawheed used in classical Islamic education.",
+                "Explain why worship belongs to Allāh alone.",
+                "Recognize how Tawheed liberates the heart from fear, superstition, and ego.",
+            ),
+            lessons = listOf(
+                AtawhidLesson(
+                    id = "t2_l1",
+                    title = "Tawheed ar-Rububiyyah (Oneness in Lordship)",
+                    arabicKey = "رَبِّ الْعَالَمِينَ",
+                    summary = "Affirming that Allāh alone is the Creator, Sustainer, Provider, and Sovereign Governor of the universe.",
+                    body = listOf(
+                        "Everything in existence — galaxies, rain, breath, health, and life itself — originates from Allāh’s will and continues by His care.",
+                        "Recognizing His Lordship teaches humility and gratitude: we are stewards of His blessings, not owners of them.",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Al-Fatihah (1:2), Surah Az-Zumar (39:62)",
+                ),
+                AtawhidLesson(
+                    id = "t2_l2",
+                    title = "Tawheed al-Uluhiyyah (Oneness in Worship)",
+                    arabicKey = "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ",
+                    summary = "Directing all acts of worship — prayer, hope, fear, trust, charity, and devotion — exclusively to Allāh.",
+                    body = listOf(
+                        "Knowing Allāh created everything is not enough on its own; Tawheed requires responding with sincere worship devoted to Him alone.",
+                        "Every prophet invited his people to the same call: 'O my people, worship Allāh; you have no deity other than Him.'",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Al-Anbiya (21:25), Surah Al-Fatihah (1:5)",
+                ),
+                AtawhidLesson(
+                    id = "t2_l3",
+                    title = "Tawheed al-Asma wa as-Sifat (Names & Attributes)",
+                    summary = "Affirming Allāh’s Beautiful Names and Attributes as He revealed them, without distortion or likening Him to creation.",
+                    body = listOf(
+                        "We honor what Allāh has affirmed about Himself in the Qur’an and authentic Sunnah, affirming His perfection while declaring: 'There is nothing like unto Him.'",
+                        "This safeguards us from confusion and builds deep awe alongside love for our Creator.",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Ash-Shura (42:11)",
+                ),
+            ),
+            practicalExamples = listOf(
+                "Check your intention (niyyah) before an act of kindness: ask yourself, 'Am I doing this purely for Allāh’s pleasure or for praise?'",
+                "Replace anxious reliance on luck or superstitions with calm effort paired with trust in Allāh (tawakkul).",
+                "Notice how Surah Al-Fatihah (1:5) anchors worship in every single unit of daily prayer.",
+            ),
+            reflectionQuestions = listOf(
+                "Why did every prophet begin his mission with Tawheed before other rules?",
+                "How does freeing yourself from seeking people’s approval bring inner peace?",
+                "What everyday habit could you transform into sincere worship through pure intention?",
+            ),
+            assessment = listOf(
+                QuizQuestion(
+                    id = "t2_q1",
+                    question = "What is the central focus of Tawheed al-Uluhiyyah?",
+                    options = listOf("Directing all worship exclusively to Allāh", "Studying ancient architecture", "Memorizing poetry", "Traveling between cities"),
+                    correctIndex = 0,
+                    explanation = "Tawheed al-Uluhiyyah means dedicating all worship — prayer, du‘a, reliance, and devotion — to Allāh alone.",
+                ),
+                QuizQuestion(
+                    id = "t2_q2",
+                    question = "According to Surah Ash-Shura (42:11), how do Allāh’s attributes compare to creation?",
+                    options = listOf("They mirror human bodies", "There is nothing like unto Him", "They change over time", "They depend on angels"),
+                    correctIndex = 1,
+                    explanation = "Surah Ash-Shura (42:11) affirms 'There is nothing like unto Him, and He is the All-Hearing, the All-Seeing.'",
+                ),
+                QuizQuestion(
+                    id = "t2_q3",
+                    question = "What did all prophets from Nuh to Muhammad ﷺ share as their core message?",
+                    options = listOf("Different gods for each nation", "Pure monotheism — worshipping Allāh alone", "Political kingdoms", "One language for everyone"),
+                    correctIndex = 1,
+                    explanation = "Surah Al-Anbiya (21:25) confirms every messenger was sent with the revelation that there is no deity worthy of worship except Allāh.",
+                ),
+            ),
+        ),
+        AtawhidStage(
+            number = 3,
+            letter = "A",
+            title = "Ayat",
+            arabicTitle = "الآيات",
+            subtitle = "Recognizing the Signs of Allāh in Creation & Scripture",
+            overview = "In Arabic, an 'Ayah' means a sign, proof, or marvel. Allāh placed two harmonious books of signs: the revealed verses of the Qur’an and the vast living signs throughout the cosmos and within ourselves.",
+            learningObjectives = listOf(
+                "Distinguish between scriptural signs (Ayat) and cosmic signs in nature.",
+                "Practice mindful contemplation (tafakkur) of the natural world.",
+                "See how gratitude and curiosity deepen faith in Allāh.",
+            ),
+            lessons = listOf(
+                AtawhidLesson(
+                    id = "a3_l1",
+                    title = "Signs in the Heavens & Earth",
+                    arabicKey = "إِنَّ فِي خَلْقِ السَّمَاوَاتِ وَالْأَرْضِ",
+                    summary = "Sunrise, rainfall, mountains, birds in flight, and human biology all point thoughtfully toward intentional design.",
+                    body = listOf(
+                        "The Qur’an repeatedly invites us to look, think, ponder, and reflect — never demanding blind faith.",
+                        "When we observe the alternation of night and day, the water cycle, or the complexity of a single seed, these signs awaken humility and wonder.",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Al-Imran (3:190–191), Surah Fussilat (41:53)",
+                ),
+                AtawhidLesson(
+                    id = "a3_l2",
+                    title = "Signs Within Ourselves",
+                    summary = "Conscience, compassion, speech, memory, and the yearning for meaning are intimate signs placed inside every human soul.",
+                    body = listOf(
+                        "Even without telescopes, our own heartbeat, senses, and ability to tell right from wrong testify to a Wise Creator.",
+                        "Notice that Surah Fussilat (41:53) highlights both the horizons around us and our own selves (anfusihim).",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Adh-Dhariyat (51:20–21)",
+                ),
+            ),
+            practicalExamples = listOf(
+                "Take a five-minute walk outdoors without headphones and name three natural blessings that sustain your life.",
+                "When reading a passage of the Qur’an, write down one question it answers about human purpose.",
+                "Share a respectful observation about nature’s order with a child or friend as a moment of gratitude.",
+            ),
+            reflectionQuestions = listOf(
+                "What natural sign around Zomba, your city, or your neighborhood most reminds you of Allāh’s wisdom?",
+                "How do quiet reflection and modern scientific curiosity support each other?",
+                "Why does the Qur’an call its own verses 'Ayat' (signs)?",
+            ),
+            assessment = listOf(
+                QuizQuestion(
+                    id = "a3_q1",
+                    question = "What is the primary meaning of the Arabic word 'Ayah' (plural: Ayat)?",
+                    options = listOf("A sign or evidence", "A mountain range", "A calendar month", "A building"),
+                    correctIndex = 0,
+                    explanation = "'Ayah' means a sign or clear indicator pointing to Allāh’s existence, power, and wisdom.",
+                ),
+                QuizQuestion(
+                    id = "a3_q2",
+                    question = "Which two spheres does Surah Fussilat (41:53) encourage humanity to reflect upon?",
+                    options = listOf("Trade and warfare", "The horizons (cosmos) and within themselves", "Only the oceans", "Only historical coins"),
+                    correctIndex = 1,
+                    explanation = "Allāh states He will show His signs on the horizons and within themselves so that the truth becomes clear.",
+                ),
+                QuizQuestion(
+                    id = "a3_q3",
+                    question = "How does the Qur’an approach reason and reflection?",
+                    options = listOf("It discourages thinking", "It repeatedly invites observation, reflection, and understanding", "It restricts reading to one age group", "It forbids asking questions"),
+                    correctIndex = 1,
+                    explanation = "Dozens of verses ask 'Will you not reflect?' and 'Will you not reason?', encouraging thoughtful faith.",
+                ),
+            ),
+        ),
+        AtawhidStage(
+            number = 4,
+            letter = "W",
+            title = "Wahy",
+            arabicTitle = "الوحي",
+            subtitle = "Divine Revelation — Authentic Guidance Preserved",
+            overview = "Human reason can recognize there is a Creator, yet we need Divine Revelation (Wahy) to know precisely how Allāh wants to be worshiped and how to live justly. The Holy Qur’an is the final, preserved revelation.",
+            learningObjectives = listOf(
+                "Explain why humanity needs revelation alongside intellect.",
+                "Describe the preservation and universal purpose of the Holy Qur’an.",
+                "Recognize earlier revelations honored in Islam alongside the final message.",
+            ),
+            lessons = listOf(
+                AtawhidLesson(
+                    id = "w4_l1",
+                    title = "Why Revelation Is a Mercy",
+                    summary = "Wahy provides moral clarity, answers life’s deepest questions, and unites humanity under lasting principles of justice.",
+                    body = listOf(
+                        "Just as eyes need light to see clearly, human intellect benefits from revelation to distinguish eternal truth from shifting trends.",
+                        "Muslims honor previous scriptures revealed to prophets such as the Tawrah (Torah), Zabur (Psalms), and Injil (Gospel) in their original revealed forms, and recognize the Qur’an as the final preserved confirmation.",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Al-Ma’idah (5:48)",
+                ),
+                AtawhidLesson(
+                    id = "w4_l2",
+                    title = "Preservation of the Holy Qur’an",
+                    arabicKey = "إِنَّا نَحْنُ نَزَّلْنَا الذِّكْرَ",
+                    summary = "The Qur’an has been preserved both in written manuscripts and through uninterrupted memorization across generations worldwide.",
+                    body = listOf(
+                        "Allāh promised in Surah Al-Hijr (15:9) to safeguard the Qur’an. Millions of Muslims across continents and languages recite the exact same Arabic text daily.",
+                        "Translations help convey meanings in English, Chichewa, and other languages, while the original Arabic remains the authoritative text.",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Al-Hijr (15:9), Surah Al-Baqarah (2:2)",
+                ),
+            ),
+            practicalExamples = listOf(
+                "Commit to reading even 5 verses of the Qur’an daily alongside a trusted translation in your preferred language.",
+                "Never quote a verse from memory without verifying its exact wording and Surah/Ayah reference.",
+                "Listen to a calm recitation of Surah Al-Fatihah and follow the meaning line by line.",
+            ),
+            reflectionQuestions = listOf(
+                "Why is it vital to distinguish the original Arabic Qur’an from human translations?",
+                "How does a timeless book remain relevant in a rapidly changing world?",
+                "What verse of the Qur’an has spoken most deeply to your heart so far?",
+            ),
+            assessment = listOf(
+                QuizQuestion(
+                    id = "w4_q1",
+                    question = "What does 'Wahy' refer to in Islamic terminology?",
+                    options = listOf("Divine revelation from Allāh to His prophets", "Cultural poetry", "Personal opinion", "Historical folklore"),
+                    correctIndex = 0,
+                    explanation = "Wahy is the direct revelation bestowed by Allāh upon chosen prophets and messengers to guide humanity.",
+                ),
+                QuizQuestion(
+                    id = "w4_q2",
+                    question = "Which text remains the preserved authoritative wording of the Qur’an?",
+                    options = listOf("Any automatic translation", "The original Arabic text", "A summarized leaflet", "Personal paraphrases"),
+                    correctIndex = 1,
+                    explanation = "Translations assist comprehension, while the preserved original Arabic Qur’an is the sole authoritative scripture.",
+                ),
+                QuizQuestion(
+                    id = "w4_q3",
+                    question = "Which Surah contains Allāh’s promise to guard and preserve the Reminder (Qur’an)?",
+                    options = listOf("Surah Al-Hijr (15:9)", "Surah Al-Masad (111)", "Surah Al-Qari’ah (101)", "Surah Al-Humazah (104)"),
+                    correctIndex = 0,
+                    explanation = "In Surah Al-Hijr (15:9), Allāh states: 'Indeed, it is We who sent down the Reminder, and indeed, We will be its guardian.'",
+                ),
+            ),
+        ),
+        AtawhidStage(
+            number = 5,
+            letter = "H",
+            title = "Hidayah",
+            arabicTitle = "الهداية",
+            subtitle = "Divine Guidance — Turning Truth Into Living Light",
+            overview = "Every day in Salah, believers ask Allāh: 'Ihdinas-Sirat al-Mustaqim' — Guide us to the straight path. Hidayah is the gift of seeing the truth, loving it, and finding the strength to walk upon it.",
+            learningObjectives = listOf(
+                "Understand why believers continually ask for guidance in Surah Al-Fatihah.",
+                "Distinguish between showing the path (Hidayat al-Irshad) and opening the heart (Hidayat at-Tawfiq).",
+                "Identify practical habits that keep a heart receptive to guidance.",
+            ),
+            lessons = listOf(
+                AtawhidLesson(
+                    id = "h5_l1",
+                    title = "Two Dimensions of Hidayah",
+                    arabicKey = "اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ",
+                    summary = "Teachers and da‘wah workers can explain the path with clarity, yet only Allāh places true guidance inside a willing heart.",
+                    body = listOf(
+                        "Recognizing this keeps us humble in outreach: our duty is sincere, clear, compassionate communication — never forcing or judging hearts.",
+                        "For ourselves, seeking guidance daily reminds us that faith is not a destination we lock away once; it is a living journey requiring nourishment.",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Al-Fatihah (1:6), Surah Al-Qasas (28:56)",
+                ),
+                AtawhidLesson(
+                    id = "h5_l2",
+                    title = "Opening the Heart to Guidance",
+                    summary = "Sincerity, humility, good companionship, and consistent remembrance invite clarity into daily choices.",
+                    body = listOf(
+                        "When facing a difficult choice, pausing to ask 'Does this bring me closer to Allāh and justice?' transforms ordinary decisions into guided action.",
+                        "Seeking knowledge from trustworthy, qualified teachers shields learners from extremism, misinformation, and confusion.",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Al-Ankabut (29:69)",
+                ),
+            ),
+            practicalExamples = listOf(
+                "Recite the meaning of 'Guide us to the straight path' thoughtfully during every Salah today.",
+                "Choose at least one uplifting, truthful circle of learners or study group to grow with.",
+                "When uncertain about a complex religious issue, pause and consult a qualified local scholar instead of guessing.",
+            ),
+            reflectionQuestions = listOf(
+                "Why do we ask for guidance repeatedly even after accepting Islam?",
+                "How does understanding that guidance belongs to Allāh relieve pressure during Da’wah?",
+                "What small daily habit helps keep your heart calm and receptive to truth?",
+            ),
+            assessment = listOf(
+                QuizQuestion(
+                    id = "h5_q1",
+                    question = "Who ultimately grants guidance into a person’s heart (Hidayat at-Tawfiq)?",
+                    options = listOf("Only Allāh", "Social media influencers", "Debate winners", "Wealthy donors"),
+                    correctIndex = 0,
+                    explanation = "Surah Al-Qasas (28:56) makes clear that humans can convey truth kindly, while only Allāh guides hearts.",
+                ),
+                QuizQuestion(
+                    id = "h5_q2",
+                    question = "What does the phrase 'Ihdinas-Sirat al-Mustaqim' mean?",
+                    options = listOf("Give us great fame", "Guide us to the straight path", "Grant us endless travel", "Keep us silent"),
+                    correctIndex = 1,
+                    explanation = "Recited in Surah Al-Fatihah (1:6), it is the believer’s daily prayer for clarity, steadiness, and righteous direction.",
+                ),
+                QuizQuestion(
+                    id = "h5_q3",
+                    question = "Which quality best protects a seeker of guidance?",
+                    options = listOf("Arrogance and haste", "Sincerity paired with humility and reliable learning", "Ignoring scholars", "Following rumors"),
+                    correctIndex = 1,
+                    explanation = "Humility, sincerity, and consulting sound, qualified knowledge keep learners grounded and balanced.",
+                ),
+            ),
+        ),
+        AtawhidStage(
+            number = 6,
+            letter = "I",
+            title = "Itiba’a",
+            arabicTitle = "الاتباع",
+            subtitle = "Following the Prophetic Example With Sincerity & Mercy",
+            overview = "Itiba’a means faithful following of the living example (Sunnah) of Prophet Muhammad ﷺ — embodying mercy, honesty, balanced worship, family care, and moral courage in the way Allāh loves.",
+            learningObjectives = listOf(
+                "Explain the relationship between loving Allāh and following Prophet Muhammad ﷺ.",
+                "Distinguish sincere following (Itiba’a) from blind imitation.",
+                "Apply core prophetic manners (Akhlaq) in family, work, and community life.",
+            ),
+            lessons = listOf(
+                AtawhidLesson(
+                    id = "i6_l1",
+                    title = "Love Expressed Through Following",
+                    arabicKey = "قُلْ إِن كُنتُمْ تُحِبُّونَ اللَّهَ فَاتَّبِعُونِي",
+                    summary = "Surah Al-Imran (3:31) links sincere love of Allāh directly to following the balanced example of His Messenger ﷺ.",
+                    body = listOf(
+                        "Prophet Muhammad ﷺ did not bring worship detached from real life; he demonstrated how to pray with presence, trade honestly, forgive generously, honor parents, and protect the vulnerable.",
+                        "He was described as 'a mercy to the worlds' (Surah Al-Anbiya 21:107) — reminding us that following the Sunnah should make us kinder, fairer, and more trustworthy.",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Al-Imran (3:31), Surah Al-Ahzab (33:21)",
+                ),
+                AtawhidLesson(
+                    id = "i6_l2",
+                    title = "Prophetic Character in Everyday Action",
+                    summary = "Before people read our books, they read our character — truthfulness, gentleness, cleanliness, and keeping promises.",
+                    body = listOf(
+                        "Even in small acts — greeting others warmly with 'Assalamu Alaikum', smiling, speaking gently to elders, caring for neighbors regardless of faith — Itiba’a shines visibly.",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah Al-Qalam (68:4)",
+                ),
+            ),
+            practicalExamples = listOf(
+                "Keep every promise and appointment you make this week as a living tribute to prophetic trustworthiness (Al-Amin).",
+                "Greet family members and neighbors with warmth and check in on someone who may feel lonely.",
+                "Avoid harshness or gossip; speak truthfully, kindly, or choose dignified silence.",
+            ),
+            reflectionQuestions = listOf(
+                "Which prophetic character trait do people around you need to see most right now?",
+                "How does genuine Itiba’a guard against harshness or self-righteousness?",
+                "What one Sunnah habit could you practice consistently for the next 7 days?",
+            ),
+            assessment = listOf(
+                QuizQuestion(
+                    id = "i6_q1",
+                    question = "What does Surah Al-Imran (3:31) connect with loving Allāh sincerely?",
+                    options = listOf("Following Prophet Muhammad ﷺ", "Building tall palaces", "Accumulating gold", "Isolating from family"),
+                    correctIndex = 0,
+                    explanation = "Allāh instructs the Prophet ﷺ to say: 'If you love Allāh, then follow me; Allāh will love you and forgive your sins.'",
+                ),
+                QuizQuestion(
+                    id = "i6_q2",
+                    question = "How is Prophet Muhammad ﷺ described in Surah Al-Anbiya (21:107)?",
+                    options = listOf("A mercy to the worlds", "A messenger to only one valley", "A ruler seeking wealth", "A solitary monk"),
+                    correctIndex = 0,
+                    explanation = "Surah Al-Anbiya (21:107) declares: 'And We have not sent you except as a mercy to the worlds.'",
+                ),
+                QuizQuestion(
+                    id = "i6_q3",
+                    question = "Which quality best reflects authentic prophetic character in daily life?",
+                    options = listOf("Boasting and pride", "Trustworthiness, gentleness, and fairness", "Harshness toward neighbors", "Breaking promises"),
+                    correctIndex = 1,
+                    explanation = "Known as Al-Amin (the Trustworthy) even before prophethood, the Prophet ﷺ modeled honesty, compassion, and justice.",
+                ),
+            ),
+        ),
+        AtawhidStage(
+            number = 7,
+            letter = "D",
+            title = "Dawa’ah",
+            arabicTitle = "الدعوة",
+            subtitle = "Sharing Islam With Wisdom, Good Character & Respect",
+            overview = "The culmination of ATAWHID is Dawa’ah — gracefully inviting others toward the mercy and truth of Allāh. Having known Allāh, understood Tawheed, seen His signs, honored His revelation, sought His guidance, and embodied His Messenger’s example, we share that light with humility and respect.",
+            learningObjectives = listOf(
+                "Apply the golden principle of Surah An-Nahl (16:125): wisdom, good instruction, and respectful dialogue.",
+                "Recognize that character, listening, and honesty matter more than winning arguments.",
+                "Know when to refer nuanced religious questions to qualified scholars.",
+            ),
+            lessons = listOf(
+                AtawhidLesson(
+                    id = "d7_l1",
+                    title = "The Golden Charter of Da’wah",
+                    arabicKey = "ادْعُ إِلَىٰ سَبِيلِ رَبِّكَ بِالْحِكْمَةِ وَالْمَوْعِظَةِ الْحَسَنَةِ",
+                    summary = "Share the path of your Lord with wisdom (hikmah), gentle counsel, and the very best manner of dialogue.",
+                    body = listOf(
+                        "Surah An-Nahl (16:125) establishes the timeless ethics of outreach: no insults, no coercion, no mockery, no arrogance.",
+                        "Surah Al-Baqarah (2:256) affirms clearly: 'There shall be no compulsion in religion.' Faith must always be accepted freely from conviction.",
+                    ),
+                    referenceNote = "Reference: Qur’an — Surah An-Nahl (16:125), Surah Al-Baqarah (2:256)",
+                ),
+                AtawhidLesson(
+                    id = "d7_l2",
+                    title = "Listen First, Speak Honestly",
+                    summary = "Effective Da’wah starts by listening deeply to a person’s actual question, treating them with genuine care, and never fabricating answers.",
+                    body = listOf(
+                        "If you do not know the answer to a question, saying 'I do not know, let me ask a qualified scholar and get back to you' builds immense trust and protects the integrity of Islam.",
+                        "True Da’wah workers remain humble learners throughout life — always striving to revive and share the truth with compassion.",
+                    ),
+                    referenceNote = "Reference: COAP Da’wah Principles — Zomba, Malawi",
+                ),
+            ),
+            practicalExamples = listOf(
+                "Prepare a calm 2-minute explanation of what Islam means to you in everyday, jargon-free language.",
+                "When asked a challenging question, thank the person for asking, listen without interrupting, and respond with kindness.",
+                "Use good service in your community — helping neighbors, volunteering, mentoring youth — as silent Da’wah in action.",
+            ),
+            reflectionQuestions = listOf(
+                "Why is good character often more persuasive than a sharp debate?",
+                "How would you gracefully respond if someone asks a question you are not yet qualified to answer?",
+                "Which stage of ATAWHID — Allāh, Tawheed, Ayat, Wahy, Hidayah, Itiba’a, or Dawa’ah — transformed your perspective most?",
+            ),
+            assessment = listOf(
+                QuizQuestion(
+                    id = "d7_q1",
+                    question = "Which three pillars of outreach are emphasized in Surah An-Nahl (16:125)?",
+                    options = listOf(
+                        "Wisdom, good instruction, and best manner of dialogue",
+                        "Loudness, pressure, and rivalry",
+                        "Silence, isolation, and refusal",
+                        "Wealth, slogans, and speed",
+                    ),
+                    correctIndex = 0,
+                    explanation = "Surah An-Nahl (16:125) directs believers to invite with wisdom, gentle counsel, and reasoning in the best way.",
+                ),
+                QuizQuestion(
+                    id = "d7_q2",
+                    question = "What should a Da’wah worker do when asked a question they do not know?",
+                    options = listOf(
+                        "Guess confidently",
+                        "Invent a quote",
+                        "Admit honestly and consult a qualified scholar",
+                        "Change the subject rudely",
+                    ),
+                    correctIndex = 2,
+                    explanation = "Honesty protects the credibility of Islamic teaching and reflects prophetic humility.",
+                ),
+                QuizQuestion(
+                    id = "d7_q3",
+                    question = "What does Surah Al-Baqarah (2:256) affirm about entering faith?",
+                    options = listOf("There is no compulsion in religion", "Faith must be forced", "Questions are forbidden", "Only one family may accept Islam"),
+                    correctIndex = 0,
+                    explanation = "Sincere faith requires free conviction and open-hearted understanding, never coercion.",
+                ),
+            ),
+            dawahNote = "COAP Motto: REVIVING AND SHARING THE TRUTH — Share Islam with wisdom, humility, mercy, and unwavering respect for every human being.",
+        ),
+    )
+}

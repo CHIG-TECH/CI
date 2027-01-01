@@ -1,0 +1,591 @@
+package com.example.data.model
+
+object ModulesCatalog {
+    val modules: List<CoapModule> = listOf(
+        CoapModule(
+            id = "islam",
+            number = 1,
+            title = "COAP Islam",
+            shortTitle = "Islam",
+            arabicTitle = "الإسلام",
+            category = "Learning",
+            description = "Foundational Islamic learning centre covering beliefs, pillars, worship, manners, family life, history, and beginner Q&A.",
+            keyHighlights = listOf("5 Pillars", "6 Articles of Faith", "Prophet Muhammad ﷺ", "Beginner Path"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "is_intro",
+                    title = "What is Islam?",
+                    arabicAccent = "الإسلام",
+                    subtitle = "Peace through willing devotion to One God",
+                    body = listOf(
+                        "Islam means peaceful submission to the will of Allāh, the One True Creator of the universe.",
+                        "Muslims believe Islam is not a new religion, but the final, universal continuation of the timeless message brought by Adam, Nuh, Ibrahim, Musa, Isa, and sealed by Prophet Muhammad ﷺ.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "is_pillars",
+                    title = "The Five Pillars of Islam",
+                    subtitle = "Practical framework of Muslim life",
+                    body = listOf(
+                        "1. Shahadah — Testifying that there is none worthy of worship except Allāh, and Muhammad ﷺ is His Messenger.",
+                        "2. Salah — Performing the five daily prayers (Fajr, Dhuhr, Asr, Maghrib, Isha).",
+                        "3. Zakat — Annual purifying charity (commonly 2.5% of qualifying savings above Nisab).",
+                        "4. Sawm — Fasting during the blessed month of Ramadan for those able.",
+                        "5. Hajj — Pilgrimage to Makkah once in a lifetime for those physically and financially able.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "is_iman",
+                    title = "Six Articles of Faith (Iman)",
+                    body = listOf(
+                        "Belief in: (1) Allāh, (2) His Angels, (3) His Revealed Books, (4) His Prophets & Messengers, (5) The Day of Judgment, and (6) Divine Decree (Qadar) — both its apparent ease and tests.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "is_manners",
+                    title = "Islamic Manners & Family Life",
+                    body = listOf(
+                        "Honoring parents, kindness to spouses and children, caring for neighbors, truthfulness in trade, modesty, humility, and forgiving others form the living beauty of Islam.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "is_history",
+                    title = "Islamic History Snapshot",
+                    body = listOf(
+                        "From the revelation in Makkah (610 CE) and the migration (Hijrah) to Madinah, Islam established communities centered on faith, learning, justice, and service across Africa, Asia, and Europe.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "is_qa",
+                    title = "Beginner Questions & Answers",
+                    body = listOf(
+                        "Q: Do Muslims worship Muhammad ﷺ? — A: No. Muslims revere him as a human messenger and worship Allāh alone.",
+                        "Q: Can anyone learn about Islam? — A: Yes! Asking sincere questions is always warmly welcomed.",
+                        "Q: Do I need to speak Arabic to pray du‘a? — A: Personal supplication (du‘a) can be made in any language; formal Salah learns key Arabic verses step by step.",
+                    ),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "dawah",
+            number = 2,
+            title = "COAP Da’wah",
+            shortTitle = "Da’wah",
+            arabicTitle = "الدعوة",
+            category = "Outreach",
+            description = "Principles, gentle methodology, communication, respectful dialogue, answering common questions, and outreach guidance.",
+            keyHighlights = listOf("Wisdom & Respect", "Dialogue Skills", "Training", "Community Outreach"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "dw_principles",
+                    title = "Core Da’wah Principles",
+                    arabicAccent = "بِالْحِكْمَةِ وَالْمَوْعِظَةِ الْحَسَنَةِ",
+                    body = listOf(
+                        "Sincerity (Ikhlas): Seeking Allāh’s pleasure, never personal applause or argument victory.",
+                        "Wisdom (Hikmah): Choosing the right tone, timing, and level of detail for each listener.",
+                        "Respect: Honoring every person’s dignity regardless of their current beliefs or background.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "dw_comm",
+                    title = "Communication & Public Speaking",
+                    body = listOf(
+                        "Open with warmth, use clear everyday vocabulary, avoid unnecessary jargon, stay calm when challenged, and summarize key points concisely.",
+                        "Listen with empathy so people feel genuinely heard before answering.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "dw_questions",
+                    title = "Answering Common Questions",
+                    body = listOf(
+                        "Prepare calm, accurate responses on purpose of life, mercy and justice, women’s dignity in Islam, preservation of the Qur’an, and peaceful coexistence.",
+                        "Whenever unsure of a specific ruling, refer openly to a qualified scholar.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "dw_outreach",
+                    title = "Personal & Community Outreach",
+                    body = listOf(
+                        "Support new Muslims with warmth, distribute accurate beginner booklets, collaborate with local mosques respectfully, and let honesty and service lead the invitation.",
+                    ),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "grs",
+            number = 3,
+            title = "COAP GRS",
+            shortTitle = "GRS Demo",
+            arabicTitle = "نظام التقارير",
+            category = "Governance",
+            isDemoData = true,
+            noticeBanner = "DEMONSTRATION DATA ONLY — This is a preview layout for the COAP Global Da’wah Management & Reporting System. Live accounts, shared reports, and approval workflows require a connected backend server and are not operational here.",
+            description = "Demonstration interface for COAP Global Da’wah Management and Reporting System: activities, education, community, and org structure.",
+            keyHighlights = listOf("Demo Dashboard", "Activity Reports", "Volunteers", "Org Chart"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "grs_overview",
+                    title = "Programme Overview (Demo)",
+                    badge = "DEMO",
+                    body = listOf(
+                        "Sample dashboard modules illustrate how coordinators could track: (1) Local Da’wah sessions, (2) New Muslim follow-ups, (3) Educational study circles, and (4) Volunteer hours.",
+                        "No live statistics or real beneficiary counts are shown here to uphold full transparency.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "grs_reports",
+                    title = "Reporting Templates (Preview)",
+                    badge = "DEMO",
+                    body = listOf(
+                        "• Activity Summary Form: Date, location, topic, lead speaker, follow-up notes.",
+                        "• Education Circle Log: Course title, chapter covered, attendance count, learner feedback.",
+                        "• Community Outreach Report: Needs identified, support coordinated, partner acknowledgments.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "grs_structure",
+                    title = "Organisational Workflow Concept",
+                    badge = "DEMO",
+                    body = listOf(
+                        "Planned structure: Founder & Vision Office -> Programme Coordinators -> Department Leads (Da’wah, Education, Media, New Muslim Support, Community, Humanitarian) -> Local Volunteers.",
+                    ),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "timetable",
+            number = 4,
+            title = "COAP Timetable",
+            shortTitle = "Timetable",
+            arabicTitle = "الجدول الزمني",
+            category = "Planning",
+            description = "Daily and weekly learning timetable template, media schedule guide, community event slots, and personal reminder tips.",
+            noticeBanner = "Sample recurring template — Verify live session times directly with COAP Zomba via WhatsApp or Email.",
+            keyHighlights = listOf("Daily Slots", "Weekly Plan", "Classes", "Media Schedule"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "tt_daily",
+                    title = "Suggested Daily Study Rhythm",
+                    body = listOf(
+                        "• Fajr Morning: 10–15 min Qur’an reading & remembrance",
+                        "• Midday Break: 10 min ATAWHID lesson review",
+                        "• Asr / Late Afternoon: Family Islamic story or youth mentoring",
+                        "• Maghrib / Isha: Reflection, notes & evening du‘a",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "tt_weekly",
+                    title = "Weekly Programme Template",
+                    body = listOf(
+                        "• Monday: Foundations of Tawheed & Belief",
+                        "• Tuesday: New Muslim Support & Salah Guidance",
+                        "• Wednesday: COAP Media & Educational Script Review",
+                        "• Thursday: Da’wah Communication & Q&A Practice",
+                        "• Friday: Jumu‘ah Reflection & Community Connection",
+                        "• Saturday: Youth Study Circle & Outreach Planning",
+                        "• Sunday: Weekly Revision & Study Planner Reset",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "tt_tip",
+                    title = "Personal Reminders",
+                    body = listOf(
+                        "Use the Study Planner inside the Tools tab to create your own locally stored reminders and weekly learning tasks.",
+                    ),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "media",
+            number = 5,
+            title = "COAP Media",
+            shortTitle = "Media",
+            arabicTitle = "الإعلام",
+            category = "Media",
+            description = "Official COAP video, audio, publication, and announcement hub linking directly to YouTube, Facebook, and TikTok channels.",
+            keyHighlights = listOf("YouTube", "Facebook", "TikTok", "Publications"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "md_yt",
+                    title = "COAP Official YouTube Channel",
+                    subtitle = "@COAPDAAWATUL-RUSUL",
+                    badge = "EXTERNAL",
+                    body = listOf("Watch Islamic reminders, educational talks, Da’wah discussions, and official COAP video releases."),
+                    externalUrl = CoapIdentity.YOUTUBE_URL,
+                ),
+                ModuleSectionItem(
+                    id = "md_fb",
+                    title = "COAP Official Facebook Page",
+                    subtitle = "facebook.com/Coapdaawtulrusul",
+                    badge = "EXTERNAL",
+                    body = listOf("Follow announcements, written reflections, community updates, and educational posts."),
+                    externalUrl = CoapIdentity.FACEBOOK_URL,
+                ),
+                ModuleSectionItem(
+                    id = "md_tt",
+                    title = "COAP Official TikTok",
+                    subtitle = "@coap.daawatulrusu",
+                    badge = "EXTERNAL",
+                    body = listOf("Short-form Islamic reminders, quick Q&A clips, and youth-friendly Da’wah messages."),
+                    externalUrl = CoapIdentity.TIKTOK_URL,
+                ),
+                ModuleSectionItem(
+                    id = "md_categories",
+                    title = "Planned Media Categories",
+                    body = listOf(
+                        "• Short Daily Reminders (Audio & Video)",
+                        "• ATAWHID Teaching Series",
+                        "• New Muslim Welcome Lessons",
+                        "• Chichewa & English Da’wah Briefings",
+                        "• Community Reflections & Articles",
+                    ),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "rec_studio",
+            number = 6,
+            title = "COAP REC Studio",
+            shortTitle = "REC Studio",
+            arabicTitle = "استوديو التسجيل",
+            category = "Media",
+            noticeBanner = "Information interface only — Online studio bookings, live recording upload, and production scheduling are not operational until connected backend services are configured.",
+            description = "Overview of COAP audio, video, and podcast production concepts, guidelines, media training, and studio enquiries.",
+            keyHighlights = listOf("Audio", "Video", "Podcast", "Guidelines"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "rs_overview",
+                    title = "Studio Production Vision",
+                    body = listOf(
+                        "COAP REC Studio aims to support clear, dignified Islamic audio lessons, short Da’wah videos, Chichewa/English educational podcasts, and beginner recitation training.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "rs_gear",
+                    title = "Core Production Essentials",
+                    body = listOf(
+                        "• Acoustic-treated quiet recording space",
+                        "• Clear condenser or dynamic voice microphone with pop filter",
+                        "• Soft, balanced lighting and steady framing for video lessons",
+                        "• Accurate source verification checklist before publishing any Islamic content",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "rs_book",
+                    title = "Studio Booking Enquiries",
+                    subtitle = "Via official COAP email or WhatsApp",
+                    body = listOf(
+                        "Automated online booking is not yet active. To enquire about media collaboration or volunteer audio/video editing, reach out directly through the COAP Contact module.",
+                    ),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "education",
+            number = 7,
+            title = "COAP Education",
+            shortTitle = "Education",
+            arabicTitle = "التعليم",
+            category = "Learning",
+            description = "Structured Islamic courses across beginner, intermediate, and advanced levels with revision pathways and study notes.",
+            keyHighlights = listOf("Beginner", "Intermediate", "Advanced", "Quizzes"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "ed_beg",
+                    title = "Level 1 — Beginner Foundations",
+                    badge = "OPEN",
+                    body = listOf(
+                        "• Understanding Allāh and the Shahadah",
+                        "• Step-by-step Wudu & Salah Guide (see Tools tab)",
+                        "• Core Manners & Daily Du‘as",
+                        "• Interactive ATAWHID Programme (Stages 1–3)",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "ed_int",
+                    title = "Level 2 — Intermediate Growth",
+                    badge = "OPEN",
+                    body = listOf(
+                        "• Deepening Tawheed & Avoiding Misconceptions",
+                        "• Reading Qur’an with Reflection & Context",
+                        "• Interactive ATAWHID Programme (Stages 4–6)",
+                        "• Foundations of Islamic Family & Community Ethics",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "ed_adv",
+                    title = "Level 3 — Outreach & Leadership",
+                    badge = "GUIDE",
+                    body = listOf(
+                        "• ATAWHID Stage 7: Wise & Respectful Da’wah",
+                        "• Preparing Verified Study Circles",
+                        "• Mentoring New Muslims With Patience",
+                        "• Knowing When to Refer Fiqh Matters to Qualified Scholars",
+                    ),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "new_muslim",
+            number = 8,
+            title = "New Muslim Support",
+            shortTitle = "New Muslim",
+            arabicTitle = "دعم المسلمين الجدد",
+            category = "Support",
+            description = "Warm, compassionate guide for new Muslims: first steps, Shahadah, Wudu, Salah, Qur’an, manners, and mentorship.",
+            keyHighlights = listOf("Welcome Home", "First Steps", "Salah & Wudu", "Mentorship"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "nm_welcome",
+                    title = "Assalamu Alaikum — Welcome to Islam",
+                    arabicAccent = "مَرْحَبًا بِكُمْ فِي الْإِسْلَامِ",
+                    body = listOf(
+                        "If you have recently accepted Islam or are sincerely exploring it, welcome! You do not have to learn everything overnight. Islam is a gentle, lifelong journey taken one calm step at a time.",
+                        "Allāh values every sincere effort, every honest question, and every small step toward Him.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "nm_steps",
+                    title = "Your Gentle First 5 Steps",
+                    body = listOf(
+                        "1. Cherish the meaning of your Shahadah: peace with One God.",
+                        "2. Learn Wudu (purification) gradually — use the step guide in Tools.",
+                        "3. Start learning Salah slowly, focusing on meaning and connection.",
+                        "4. Read short Surahs like Al-Fatihah and Al-Ikhlas at your own pace.",
+                        "5. Stay connected with kind, balanced Muslims who support you without pressure.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "nm_family",
+                    title = "Navigating Family & Community",
+                    body = listOf(
+                        "Islam commands honoring parents and relatives with mercy and respect even when beliefs differ. Let patience, gratitude, and calm character speak for your faith.",
+                        "For caring personal guidance or local support around Zomba and beyond, feel free to contact COAP directly.",
+                    ),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "community",
+            number = 9,
+            title = "COAP Community",
+            shortTitle = "Community",
+            arabicTitle = "المجتمع",
+            category = "Community",
+            description = "Youth development, women’s empowerment, family education, volunteering, local outreach, and practical life skills.",
+            keyHighlights = listOf("Youth", "Women", "Family", "Volunteers"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "cm_youth",
+                    title = "Youth Development",
+                    body = listOf("Encouraging confident faith, character, reading habits, digital responsibility, teamwork, and positive community service among young people."),
+                ),
+                ModuleSectionItem(
+                    id = "cm_women",
+                    title = "Women & Family Education",
+                    body = listOf("Supporting respectful learning spaces, parenting wisdom, household harmony, and meaningful participation in education and outreach."),
+                ),
+                ModuleSectionItem(
+                    id = "cm_volunteer",
+                    title = "Volunteer Engagement",
+                    body = listOf("COAP welcomes sincere volunteers in teaching assistance, Chichewa/Arabic/English translation review, media editing, design, and local outreach coordination."),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "humanitarian",
+            number = 10,
+            title = "COAP Humanitarian",
+            shortTitle = "Humanitarian",
+            arabicTitle = "العمل الإنساني",
+            category = "Service",
+            noticeBanner = "Transparency Notice: COAP does not publish invented donation totals, beneficiary counts, or completed project claims. Contact COAP directly before making any financial or in-kind commitment.",
+            description = "Framework for community assistance, education support, food relief guidance, emergency response, and accountability.",
+            keyHighlights = listOf("Accountability", "Education Aid", "Community Care", "Zero False Claims"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "hm_areas",
+                    title = "Intended Humanitarian Focus Areas",
+                    body = listOf(
+                        "• Community Assistance: Listening to local needs with dignity and privacy.",
+                        "• Educational Support: Helping students access Islamic and foundational learning materials.",
+                        "• Food & Emergency Care: Coordinating trustworthy local relief when resources and verified partners are available.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "hm_transparency",
+                    title = "Transparency & Accountability Standards",
+                    body = listOf(
+                        "Any future humanitarian campaign will document exact scope, verification steps, responsible coordinators, and receipt accountability.",
+                        "Please note: COAP does not process in-app donations. Always confirm official details directly with COAP leadership.",
+                    ),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "organisation",
+            number = 11,
+            title = "COAP Organisation",
+            shortTitle = "Organisation",
+            arabicTitle = "المنظمة",
+            category = "Governance",
+            noticeBanner = CoapIdentity.STATUS_DISCLOSURE,
+            description = "About COAP, motto, vision, mission, founder, core values, departments, emerging registration status, and future roadmap.",
+            keyHighlights = listOf("Est. 2023", "Zomba, Malawi", "Emerging Initiative", "Values"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "org_id",
+                    title = "Official Profile",
+                    arabicAccent = "دعوة جميع الرسل",
+                    body = listOf(
+                        "Name: ${CoapIdentity.ORGANISATION}",
+                        "Motto: ${CoapIdentity.MOTTO}",
+                        "Founder: ${CoapIdentity.FOUNDER}",
+                        "Established: ${CoapIdentity.ESTABLISHED}",
+                        "Headquarters: ${CoapIdentity.HEADQUARTERS}",
+                        "Status: Emerging initiative preparing for formal registration (not yet formally registered).",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "org_vision",
+                    title = "Vision, Mission & Values",
+                    body = listOf(
+                        "Vision: Accessible, authentic, compassionate Islamic knowledge uniting learners worldwide.",
+                        "Mission: Reviving and sharing the truth of Tawheed and prophetic mercy through education, Da’wah, media, and community service.",
+                        "Core Values: Sincerity, Authenticity, Wisdom, Compassion, Transparency, Accountability, and Respect.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "org_depts",
+                    title = "Planned Departments & Open Roles",
+                    body = listOf(
+                        "• Da’wah & New Muslim Mentorship",
+                        "• Islamic Education & Curriculum",
+                        "• Media, Audio & Publishing",
+                        "• Translation Review (English, Chichewa, Arabic)",
+                        "• Community & Youth Coordination",
+                        "• Administration & Registration Preparation",
+                    ),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "international",
+            number = 12,
+            title = "COAP International",
+            shortTitle = "International",
+            arabicTitle = "التواصل الدولي",
+            category = "Outreach",
+            description = "Global Da’wah vision, cross-cultural educational outreach, international volunteers, and respectful partnership enquiries.",
+            keyHighlights = listOf("Global Reach", "Partnerships", "EN / NY / AR", "Collaboration"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "int_global",
+                    title = "Serving Learners Across Borders",
+                    body = listOf(
+                        "Rooted in Zomba, Malawi, COAP seeks to serve curious readers, new Muslims, students, and partners across Africa and worldwide through multilingual resources in English, Chichewa, and Arabic.",
+                    ),
+                ),
+                ModuleSectionItem(
+                    id = "int_partners",
+                    title = "Partnership & Scholarly Collaboration",
+                    body = listOf(
+                        "We welcome dialogue with educators, Islamic centres, verified resource publishers, and international volunteers aligned with authentic, peaceful Da’wah ethics.",
+                        "Send partnership enquiries directly via email to ${CoapIdentity.EMAIL}.",
+                    ),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "library",
+            number = 13,
+            title = "COAP Library",
+            shortTitle = "Library",
+            arabicTitle = "المكتبة",
+            category = "Learning",
+            description = "Curated verified external links for the Holy Qur’an, authentic Hadith collections, Islamic encyclopedias, and reading lists.",
+            keyHighlights = listOf("Quran.com", "Sunnah.com", "Verified Sources", "Reading List"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "lib_quran",
+                    title = "Quran.com — Holy Qur’an & Translations",
+                    subtitle = "Verified digital mushaf with multi-language translations",
+                    badge = "VERIFIED LINK",
+                    body = listOf("Read Arabic text clearly with word-by-word meanings, tafsir notes, and trusted reciters."),
+                    externalUrl = "https://quran.com",
+                ),
+                ModuleSectionItem(
+                    id = "lib_sunnah",
+                    title = "Sunnah.com — Hadith Reference Library",
+                    subtitle = "Searchable classical collections with grading references",
+                    badge = "VERIFIED LINK",
+                    body = listOf("Consult Sahih al-Bukhari, Sahih Muslim, Riyadh as-Salihin, and Forty Hadith an-Nawawi with reference numbers."),
+                    externalUrl = "https://sunnah.com",
+                ),
+                ModuleSectionItem(
+                    id = "lib_yaqeen",
+                    title = "Seekers & Beginners Study Guidance",
+                    subtitle = "Tips for reading responsibly",
+                    body = listOf(
+                        "Always verify unfamiliar quotes against their primary Surah/Ayah or Hadith book and number.",
+                        "Use the Bookmarks button on any lesson or module to build your personal local reading list.",
+                    ),
+                ),
+            ),
+        ),
+        CoapModule(
+            id = "contact",
+            number = 14,
+            title = "COAP Contact",
+            shortTitle = "Contact",
+            arabicTitle = "اتصل بنا",
+            category = "Connect",
+            description = "Reach COAP officially via WhatsApp, Email, Facebook, YouTube, or TikTok with pre-filled messages for enquiries.",
+            keyHighlights = listOf("WhatsApp", "Email", "Social Channels", "Partnerships"),
+            sections = listOf(
+                ModuleSectionItem(
+                    id = "ct_email",
+                    title = "Official Email",
+                    subtitle = CoapIdentity.EMAIL,
+                    badge = "EMAIL",
+                    body = listOf("For general questions, partnerships, volunteering, translation review, or institutional enquiries."),
+                    externalUrl = "mailto:${CoapIdentity.EMAIL}?subject=COAP%20Super%20App%20Enquiry",
+                ),
+                ModuleSectionItem(
+                    id = "ct_wa",
+                    title = "Official WhatsApp",
+                    subtitle = CoapIdentity.WHATSAPP_DISPLAY,
+                    badge = "WHATSAPP",
+                    body = listOf("Message COAP directly for beginner support, New Muslim guidance, Da’wah coordination, or local Zomba enquiries."),
+                    externalUrl = "https://wa.me/${CoapIdentity.WHATSAPP_NUMBER}?text=Assalamu%20Alaikum%20COAP%2C%20I%20am%20reaching%20out%20via%20the%20COAP%20Super%20App.",
+                ),
+                ModuleSectionItem(
+                    id = "ct_fb",
+                    title = "Facebook",
+                    subtitle = "Coapdaawtulrusul",
+                    badge = "SOCIAL",
+                    body = listOf("Connect with announcements and community updates."),
+                    externalUrl = CoapIdentity.FACEBOOK_URL,
+                ),
+                ModuleSectionItem(
+                    id = "ct_yt",
+                    title = "YouTube",
+                    subtitle = "@COAPDAAWATUL-RUSUL",
+                    badge = "SOCIAL",
+                    body = listOf("Subscribe for educational series and reminders."),
+                    externalUrl = CoapIdentity.YOUTUBE_URL,
+                ),
+                ModuleSectionItem(
+                    id = "ct_tt",
+                    title = "TikTok",
+                    subtitle = "@coap.daawatulrusu",
+                    badge = "SOCIAL",
+                    body = listOf("Follow short Islamic reflections and Da’wah highlights."),
+                    externalUrl = CoapIdentity.TIKTOK_URL,
+                ),
+            ),
+        ),
+    )
+
+    fun byId(id: String): CoapModule? = modules.firstOrNull { it.id == id }
+}

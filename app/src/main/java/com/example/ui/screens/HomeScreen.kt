@@ -1,0 +1,577 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.data.model.AppLanguage
+import com.example.data.model.AtawhidCurriculum
+import com.example.data.model.CoapIdentity
+import com.example.data.model.LocalizedStrings
+import com.example.data.model.ModulesCatalog
+import com.example.data.model.StageProgressEntity
+import com.example.data.model.ToolsCatalog
+import com.example.ui.components.ArabicScriptText
+import com.example.ui.components.CoapAsyncArt
+import com.example.ui.components.CoapBrandEmblem
+import com.example.ui.components.GoldOrnamentDivider
+import com.example.ui.components.PillBadge
+import com.example.ui.components.QuickMetricPill
+import com.example.ui.components.SectionHeader
+import com.example.ui.theme.CoapEmerald
+import com.example.ui.theme.CoapGold
+import com.example.ui.theme.CoapGoldBright
+import com.example.ui.theme.CoapNavy
+import com.example.ui.theme.CoapNavyDeep
+import com.example.ui.theme.CoapTeal
+
+@Composable
+fun HomeScreen(
+    strings: LocalizedStrings,
+    language: AppLanguage,
+    stageProgress: List<StageProgressEntity>,
+    recentModuleIds: List<String>,
+    bookmarkCount: Int,
+    onOpenAtawhid: () -> Unit,
+    onOpenStage: (Int) -> Unit,
+    onOpenAi: () -> Unit,
+    onOpenModules: () -> Unit,
+    onOpenModule: (String) -> Unit,
+    onOpenTools: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenBookmarks: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var reminderIndex by rememberSaveable { mutableIntStateOf(0) }
+    val reminders = ToolsCatalog.dailyReminders
+    val currentReminder = reminders[reminderIndex % reminders.size]
+
+    val totalLessons = remember { AtawhidCurriculum.stages.sumOf { it.lessons.size } }
+    val completedLessons = remember(stageProgress) {
+        val map = stageProgress.associateBy { it.stageNumber }
+        AtawhidCurriculum.stages.sumOf { stage ->
+            val set = map[stage.number]?.completedLessonIds.orEmpty()
+                .split(",").filter { it.isNotBlank() }.toSet()
+            stage.lessons.count { it.id in set }
+        }
+    }
+    val nextStage = remember(stageProgress) {
+        val map = stageProgress.associateBy { it.stageNumber }
+        AtawhidCurriculum.stages.firstOrNull { stage ->
+            val set = map[stage.number]?.completedLessonIds.orEmpty()
+                .split(",").filter { it.isNotBlank() }.toSet()
+            set.size < stage.lessons.size
+        } ?: AtawhidCurriculum.stages.first()
+    }
+    val progressFraction = if (totalLessons == 0) 0f else completedLessons.toFloat() / totalLessons.toFloat()
+
+    val coreModules = remember {
+        listOf("islam", "dawah", "new_muslim", "education", "library", "contact")
+            .mapNotNull { ModulesCatalog.byId(it) }
+    }
+    val recentModules = remember(recentModuleIds) {
+        recentModuleIds.mapNotNull { ModulesCatalog.byId(it) }
+    }
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(bottom = 28.dp),
+    ) {
+        // Top breathing room below persistent PortalTopHeader
+        item {
+            Spacer(Modifier.height(14.dp))
+        }
+
+        // Full Hero Courtyard Banner
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .aspectRatio(16f / 10f)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(CoapNavyDeep),
+            ) {
+                CoapAsyncArt(
+                    resId = R.drawable.img_hero_home,
+                    contentDescription = "Serene Islamic architectural courtyard at dawn",
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    CoapNavyDeep.copy(alpha = 0.9f),
+                                    CoapNavyDeep.copy(alpha = 0.55f),
+                                    CoapNavyDeep.copy(alpha = 0.2f),
+                                )
+                            )
+                        ),
+                )
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(20.dp),
+                ) {
+                    Text(
+                        text = strings.greeting,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = CoapGoldBright,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = strings.heroTitle,
+                        style = MaterialTheme.typography.displayMedium,
+                        color = Color.White,
+                        maxLines = 2,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = strings.heroSubtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.85f),
+                        maxLines = 2,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(
+                            onClick = onOpenAtawhid,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CoapGold,
+                                contentColor = CoapNavyDeep,
+                            ),
+                            modifier = Modifier.testTag("hero_atawhid_cta"),
+                        ) {
+                            Text("ATAWHID")
+                        }
+                        OutlinedButton(
+                            onClick = onOpenAi,
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                            modifier = Modifier.testTag("hero_ai_cta"),
+                        ) {
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Ask AI")
+                        }
+                    }
+                }
+            }
+        }
+
+        // Compact Metrics Strip
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                QuickMetricPill(
+                    label = "ATAWHID",
+                    value = "$completedLessons/$totalLessons",
+                    accent = CoapGold,
+                    modifier = Modifier.weight(1f),
+                )
+                QuickMetricPill(
+                    label = "Modules",
+                    value = "14",
+                    accent = CoapTeal,
+                    modifier = Modifier.weight(1f),
+                )
+                QuickMetricPill(
+                    label = "Saved",
+                    value = "$bookmarkCount",
+                    accent = CoapEmerald,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        // Daily Islamic Reminder
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        PillBadge(
+                            text = strings.dailyReminderLabel,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        IconButton(
+                            onClick = { reminderIndex = (reminderIndex + 1) % reminders.size },
+                            modifier = Modifier.testTag("cycle_reminder_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = "Next reminder",
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    if (!currentReminder.arabic.isNullOrBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        ArabicScriptText(
+                            text = currentReminder.arabic,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSizeSp = 22f,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = currentReminder.message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = currentReminder.sourceNote,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CoapGold,
+                    )
+                }
+            }
+        }
+
+        // Continue ATAWHID Learning Card
+        item {
+            Spacer(Modifier.height(16.dp))
+            SectionHeader(
+                title = strings.continueLearning,
+                trailingText = "All 7 stages",
+                onTrailingClick = onOpenAtawhid,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable { onOpenStage(nextStage.number) }
+                    .testTag("continue_atawhid_card"),
+                color = CoapNavy,
+                shape = RoundedCornerShape(20.dp),
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(CoapGold.copy(alpha = 0.22f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = nextStage.letter,
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = CoapGoldBright,
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Stage ${nextStage.number} · ${nextStage.title}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                            )
+                            Text(
+                                text = nextStage.subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.8f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = CoapGoldBright,
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    LinearProgressIndicator(
+                        progress = { progressFraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(999.dp)),
+                        color = CoapGoldBright,
+                        trackColor = Color.White.copy(alpha = 0.2f),
+                    )
+                }
+            }
+        }
+
+        // Quick Actions Grid
+        item {
+            Spacer(Modifier.height(20.dp))
+            SectionHeader(
+                title = strings.quickActions,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            Spacer(Modifier.height(10.dp))
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item {
+                    QuickActionTile("COAP AI", Icons.Rounded.AutoAwesome, CoapTeal, onOpenAi)
+                }
+                item {
+                    QuickActionTile("New Muslim", Icons.Rounded.Favorite, CoapEmerald) { onOpenModule("new_muslim") }
+                }
+                item {
+                    QuickActionTile("Tasbih & Tools", Icons.Rounded.TouchApp, CoapGold, onOpenTools)
+                }
+                item {
+                    QuickActionTile("Library", Icons.Rounded.MenuBook, CoapNavy) { onOpenModule("library") }
+                }
+                item {
+                    QuickActionTile("Contact", Icons.Rounded.Call, CoapTeal) { onOpenModule("contact") }
+                }
+                item {
+                    QuickActionTile("14 Modules", Icons.Rounded.GridView, CoapEmerald, onOpenModules)
+                }
+            }
+        }
+
+        // Popular Core Modules
+        item {
+            Spacer(Modifier.height(22.dp))
+            SectionHeader(
+                title = strings.popularModules,
+                trailingText = "See all 14",
+                onTrailingClick = onOpenModules,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            Spacer(Modifier.height(10.dp))
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(coreModules, key = { it.id }) { mod ->
+                    Surface(
+                        modifier = Modifier
+                            .width(196.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable { onOpenModule(mod.id) }
+                            .testTag("home_module_${mod.id}"),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                PillBadge(
+                                    text = mod.category,
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                                ArabicScriptText(text = mod.arabicTitle, fontSizeSp = 15f, color = CoapGold)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = mod.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = mod.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Recently Visited
+        if (recentModules.isNotEmpty()) {
+            item {
+                Spacer(Modifier.height(22.dp))
+                SectionHeader(
+                    title = strings.recentlyVisited,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                Spacer(Modifier.height(8.dp))
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(recentModules, key = { "rec_${it.id}" }) { mod ->
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onOpenModule(mod.id) },
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Text(
+                                text = "${mod.number}. ${mod.shortTitle}",
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Transparent Footer
+        item {
+            Spacer(Modifier.height(24.dp))
+            GoldOrnamentDivider(modifier = Modifier.padding(horizontal = 24.dp))
+            Spacer(Modifier.height(14.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = CoapIdentity.ORGANISATION,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "${CoapIdentity.MOTTO} · ${CoapIdentity.HEADQUARTERS}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CoapGold,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Founder: ${CoapIdentity.FOUNDER} · Est. ${CoapIdentity.ESTABLISHED}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickActionTile(
+    label: String,
+    icon: ImageVector,
+    accent: Color,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .width(104.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
