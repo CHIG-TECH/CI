@@ -733,7 +733,7 @@ private fun PlannerComposerCard(onAddTask: (String, String, Int) -> Unit) {
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                placeholder = { Text("e.g., Complete ATAWHID Stage 2") },
+                placeholder = { Text("e.g., Complete ATAW-HID Stage 2") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )

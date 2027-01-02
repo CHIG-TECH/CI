@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -48,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -67,12 +69,15 @@ import com.example.data.model.AtawhidCurriculum
 import com.example.data.model.CoapIdentity
 import com.example.data.model.LocalizedStrings
 import com.example.data.model.ModulesCatalog
+import com.example.data.model.AdminAppConfig
+import com.example.data.model.AdminContentEntity
 import com.example.data.model.NetworkStatus
 import com.example.data.model.StageProgressEntity
 import com.example.data.model.ToolsCatalog
 import com.example.ui.components.ArabicScriptText
 import com.example.ui.components.CoapAsyncArt
 import com.example.ui.components.CoapBrandEmblem
+import com.example.ui.components.CoapOfficialLogoCard
 import com.example.ui.components.GoldOrnamentDivider
 import com.example.ui.components.NoticeBanner
 import com.example.ui.components.PillBadge
@@ -105,8 +110,25 @@ fun HomeScreen(
     onOpenSearch: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenSettings: () -> Unit,
+    publishedAnnouncements: List<AdminContentEntity> = emptyList(),
+    adminConfig: AdminAppConfig = AdminAppConfig(),
+    onOpenHadith: () -> Unit = {},
+    onOpenEvents: () -> Unit = {},
+    onOpenCommunity: (Int) -> Unit = {},
+    showDailyVerse: Boolean = true,
+    showDailyHadith: Boolean = true,
+    showPrayerNotice: Boolean = true,
+    showEventsWidget: Boolean = true,
+    prayerCalcMethod: String = "Local Masjid Timetable (Recommended)",
+    timezoneLabel: String = "Africa/Blantyre (CAT, UTC+2)",
+    onUpdateDashboardPrefs: (verse: Boolean?, hadith: Boolean?, prayer: Boolean?, events: Boolean?) -> Unit = { _, _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
+    val i18n = com.example.i18n.LocalCoapI18n.current
+    var showCustomizeDialog by remember { mutableStateOf(false) }
+    val dayOfYear = remember { java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) }
+    val dailyAyah = remember(dayOfYear) { com.example.data.model.QuranCatalog.dailyAyahForDay(dayOfYear) }
+    val dailyHadith = remember(dayOfYear) { com.example.data.model.HadithAndEcosystemCatalog.dailyHadithForDay(dayOfYear) }
     var reminderIndex by rememberSaveable { mutableIntStateOf(0) }
     val reminders = ToolsCatalog.dailyReminders
     val currentReminder = reminders[reminderIndex % reminders.size]
@@ -154,6 +176,46 @@ fun HomeScreen(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 )
             }
+            if (adminConfig.maintenanceMode && adminConfig.maintenanceMessage.isNotBlank()) {
+                NoticeBanner(
+                    text = adminConfig.maintenanceMessage,
+                    isWarning = true,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                )
+            }
+            val topAnnouncement = publishedAnnouncements.firstOrNull()
+            if (topAnnouncement != null) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                        .testTag("home_live_announcement_card"),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = "ANNOUNCEMENT · ${topAnnouncement.title}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (topAnnouncement.body.isNotBlank()) {
+                            Text(
+                                text = topAnnouncement.body,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.88f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         // Full Hero Courtyard Banner
@@ -183,6 +245,12 @@ fun HomeScreen(
                                 )
                             )
                         ),
+                )
+                CoapBrandEmblem(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(14.dp)
+                        .size(54.dp),
                 )
                 Column(
                     modifier = Modifier
@@ -218,7 +286,7 @@ fun HomeScreen(
                             ),
                             modifier = Modifier.testTag("hero_atawhid_cta"),
                         ) {
-                            Text("ATAWHID")
+                            Text("ATAW-HID")
                         }
                         OutlinedButton(
                             onClick = onOpenAi,
@@ -244,7 +312,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 QuickMetricPill(
-                    label = "ATAWHID",
+                    label = "ATAW-HID",
                     value = "$completedLessons/$totalLessons",
                     accent = CoapGold,
                     modifier = Modifier.weight(1f),
@@ -320,7 +388,124 @@ fun HomeScreen(
             }
         }
 
-        // Continue ATAWHID Learning Card
+        // Daily Qur'an Verse & Daily Hadith (personalizable)
+        if (showDailyVerse) {
+            item {
+                Spacer(Modifier.height(12.dp))
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clickable(onClick = onOpenDuaQuran)
+                        .testTag("home_daily_ayah_card"),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, CoapEmerald.copy(alpha = 0.45f)),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PillBadge(
+                            text = "${i18n.t("home.daily_ayah")} · ${dailyAyah.reference}",
+                            containerColor = CoapEmerald.copy(alpha = 0.14f),
+                            contentColor = CoapEmerald,
+                        )
+                        ArabicScriptText(text = dailyAyah.arabic, fontSizeSp = 21f, color = MaterialTheme.colorScheme.onSurface)
+                        Text(dailyAyah.englishTranslation, style = MaterialTheme.typography.bodyMedium)
+                        Text(dailyAyah.sourceEdition, style = MaterialTheme.typography.labelSmall, color = CoapGold)
+                    }
+                }
+            }
+        }
+
+        if (showDailyHadith) {
+            item {
+                Spacer(Modifier.height(12.dp))
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clickable(onClick = onOpenHadith)
+                        .testTag("home_daily_hadith_card"),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, CoapGold.copy(alpha = 0.45f)),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PillBadge(
+                                text = i18n.t("home.daily_hadith"),
+                                containerColor = CoapGold.copy(alpha = 0.18f),
+                                contentColor = CoapGold,
+                            )
+                            Text(dailyHadith.grade, style = MaterialTheme.typography.labelSmall, color = CoapEmerald)
+                        }
+                        ArabicScriptText(text = dailyHadith.arabicText, fontSizeSp = 19f, color = MaterialTheme.colorScheme.onSurface)
+                        Text(dailyHadith.englishText, style = MaterialTheme.typography.bodyMedium)
+                        Text(dailyHadith.verificationNote, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+
+        if (showPrayerNotice) {
+            item {
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clickable(onClick = onOpenEvents)
+                        .testTag("home_prayer_info_card"),
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Prayer Times & Timezone Reference (Calculated / Local)", style = MaterialTheme.typography.labelLarge, color = CoapTeal)
+                        Text(
+                            "$prayerCalcMethod · $timezoneLabel. Tap to adjust or verify against your local masjid timetable.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showEventsWidget) {
+            val nextEvent = com.example.data.model.HadithAndEcosystemCatalog.upcomingEvents.first()
+            item {
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clickable(onClick = onOpenEvents)
+                        .testTag("home_events_preview_card"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("${i18n.t("nav.events")} · ${nextEvent.hijriMonth}", style = MaterialTheme.typography.labelSmall, color = CoapGold)
+                            Text(nextEvent.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(nextEvent.dateStatus, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+
+        // Continue ATAW-HID Learning Card
         item {
             Spacer(Modifier.height(16.dp))
             SectionHeader(
@@ -398,6 +583,8 @@ fun HomeScreen(
             Spacer(Modifier.height(20.dp))
             SectionHeader(
                 title = strings.quickActions,
+                trailingText = i18n.t("home.personalize"),
+                onTrailingClick = { showCustomizeDialog = true },
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
             Spacer(Modifier.height(10.dp))
@@ -406,16 +593,28 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {
+                    QuickActionTile("Qur’an 114", Icons.Rounded.MenuBook, CoapEmerald, onOpenDuaQuran)
+                }
+                item {
+                    QuickActionTile("Hadith", Icons.Rounded.MenuBook, CoapGold, onOpenHadith)
+                }
+                item {
+                    QuickActionTile("Events", Icons.Rounded.GridView, CoapTeal, onOpenEvents)
+                }
+                item {
+                    QuickActionTile("New Muslim", Icons.Rounded.Favorite, CoapEmerald) { onOpenCommunity(0) }
+                }
+                item {
+                    QuickActionTile("Community", Icons.Rounded.Favorite, CoapNavy) { onOpenCommunity(1) }
+                }
+                item {
+                    QuickActionTile("Library", Icons.Rounded.MenuBook, CoapTeal) { onOpenCommunity(2) }
+                }
+                item {
                     QuickActionTile("Downloads", Icons.Rounded.Download, CoapTeal, onOpenDownloads)
                 }
                 item {
-                    QuickActionTile("Qur’an & Du’a", Icons.Rounded.MenuBook, CoapEmerald, onOpenDuaQuran)
-                }
-                item {
                     QuickActionTile("COAP AI", Icons.Rounded.AutoAwesome, CoapGold, onOpenAi)
-                }
-                item {
-                    QuickActionTile("New Muslim", Icons.Rounded.Favorite, CoapEmerald) { onOpenModule("new_muslim") }
                 }
                 item {
                     QuickActionTile("Tasbih & Tools", Icons.Rounded.TouchApp, CoapNavy, onOpenTools)
@@ -431,7 +630,7 @@ fun HomeScreen(
             Spacer(Modifier.height(22.dp))
             SectionHeader(
                 title = strings.popularModules,
-                trailingText = "See all 14",
+                trailingText = "See all 13",
                 onTrailingClick = onOpenModules,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
@@ -529,6 +728,11 @@ fun HomeScreen(
                     .padding(horizontal = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                CoapOfficialLogoCard(
+                    logoHeight = 96.dp,
+                    modifier = Modifier.widthIn(max = 260.dp).fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
                 Text(
                     text = CoapIdentity.ORGANISATION,
                     style = MaterialTheme.typography.titleSmall,
@@ -547,6 +751,46 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    if (showCustomizeDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showCustomizeDialog = false },
+            title = { Text(i18n.t("home.personalize")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DashboardToggleRow(i18n.t("home.daily_ayah"), showDailyVerse) {
+                        onUpdateDashboardPrefs(it, null, null, null)
+                    }
+                    DashboardToggleRow(i18n.t("home.daily_hadith"), showDailyHadith) {
+                        onUpdateDashboardPrefs(null, it, null, null)
+                    }
+                    DashboardToggleRow("Prayer & Timezone Info", showPrayerNotice) {
+                        onUpdateDashboardPrefs(null, null, it, null)
+                    }
+                    DashboardToggleRow(i18n.t("nav.events"), showEventsWidget) {
+                        onUpdateDashboardPrefs(null, null, null, it)
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showCustomizeDialog = false }) {
+                    Text(i18n.t("common.close"))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun DashboardToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 

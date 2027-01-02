@@ -10,6 +10,10 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.data.model.AdminContentEntity
+import com.example.data.model.AdminSettingEntity
+import com.example.data.model.AdminUserEntity
+import com.example.data.model.AuditLogEntity
 import com.example.data.model.BookmarkEntity
 import com.example.data.model.ChatMessageEntity
 import com.example.data.model.DownloadEntity
@@ -167,6 +171,67 @@ interface CoapDao {
 
     @Query("DELETE FROM sync_queue")
     suspend fun clearSyncQueue()
+
+    // --- New v3 Admin Control Panel entities (additive, non-destructive) ---
+    @Query("SELECT * FROM admin_users ORDER BY role ASC, fullName ASC")
+    fun getAdminUsers(): Flow<List<AdminUserEntity>>
+
+    @Query("SELECT * FROM admin_users")
+    suspend fun getAdminUsersOnce(): List<AdminUserEntity>
+
+    @Query("SELECT * FROM admin_users WHERE lower(email) = lower(:email) LIMIT 1")
+    suspend fun getAdminUserByEmail(email: String): AdminUserEntity?
+
+    @Query("SELECT * FROM admin_users WHERE id = :id LIMIT 1")
+    suspend fun getAdminUserById(id: String): AdminUserEntity?
+
+    @Query("SELECT COUNT(*) FROM admin_users WHERE role = 'SUPER_ADMIN' AND status = 'ACTIVE'")
+    suspend fun countActiveSuperAdmins(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAdminUser(user: AdminUserEntity)
+
+    @Query("DELETE FROM admin_users WHERE id = :id")
+    suspend fun deleteAdminUser(id: String)
+
+    @Query("SELECT * FROM admin_content ORDER BY updatedAt DESC")
+    fun getAdminContent(): Flow<List<AdminContentEntity>>
+
+    @Query("SELECT * FROM admin_content ORDER BY updatedAt DESC")
+    suspend fun getAdminContentOnce(): List<AdminContentEntity>
+
+    @Query("SELECT * FROM admin_content WHERE id = :id LIMIT 1")
+    suspend fun getAdminContentById(id: String): AdminContentEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAdminContent(item: AdminContentEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAdminContentIfAbsent(items: List<AdminContentEntity>)
+
+    @Query("DELETE FROM admin_content WHERE id = :id")
+    suspend fun deleteAdminContent(id: String)
+
+    @Query("SELECT * FROM admin_settings ORDER BY category ASC, key ASC")
+    fun getAdminSettings(): Flow<List<AdminSettingEntity>>
+
+    @Query("SELECT * FROM admin_settings")
+    suspend fun getAdminSettingsOnce(): List<AdminSettingEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAdminSetting(setting: AdminSettingEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAdminSettingsIfAbsent(settings: List<AdminSettingEntity>)
+
+    @Query("SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT 300")
+    fun getAuditLogs(): Flow<List<AuditLogEntity>>
+
+    @Query("SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT 300")
+    suspend fun getAuditLogsOnce(): List<AuditLogEntity>
+
+    @Insert
+    suspend fun insertAuditLog(entry: AuditLogEntity)
 }
 
 @Database(
@@ -180,8 +245,12 @@ interface CoapDao {
         DownloadEntity::class,
         SyncQueueEntity::class,
         ChatMessageEntity::class,
+        AdminUserEntity::class,
+        AdminContentEntity::class,
+        AdminSettingEntity::class,
+        AuditLogEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class CoapDatabase : RoomDatabase() {
@@ -253,6 +322,90 @@ abstract class CoapDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Safe non-destructive migration preserving all existing v1 and v2 records
+         * while introducing the Admin Control Panel tables.
+         */
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `admin_users` (
+                        `id` TEXT NOT NULL,
+                        `fullName` TEXT NOT NULL,
+                        `email` TEXT NOT NULL,
+                        `role` TEXT NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `department` TEXT NOT NULL,
+                        `notes` TEXT NOT NULL,
+                        `passwordSalt` TEXT NOT NULL,
+                        `passwordHash` TEXT NOT NULL,
+                        `recoveryCodeHash` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        `lastLoginAt` INTEGER,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `admin_content` (
+                        `id` TEXT NOT NULL,
+                        `domain` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `subtitle` TEXT NOT NULL,
+                        `body` TEXT NOT NULL,
+                        `arabicText` TEXT NOT NULL,
+                        `sourceEdition` TEXT NOT NULL,
+                        `language` TEXT NOT NULL,
+                        `mediaUrl` TEXT NOT NULL,
+                        `category` TEXT NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `scheduledAt` INTEGER,
+                        `publishedAt` INTEGER,
+                        `authorEmail` TEXT NOT NULL,
+                        `reviewerEmail` TEXT NOT NULL,
+                        `isFeatured` INTEGER NOT NULL,
+                        `isOfflineApproved` INTEGER NOT NULL,
+                        `sortOrder` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `admin_settings` (
+                        `key` TEXT NOT NULL,
+                        `value` TEXT NOT NULL,
+                        `category` TEXT NOT NULL,
+                        `label` TEXT NOT NULL,
+                        `description` TEXT NOT NULL,
+                        `updatedBy` TEXT NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`key`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `audit_logs` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `actorEmail` TEXT NOT NULL,
+                        `actorRole` TEXT NOT NULL,
+                        `action` TEXT NOT NULL,
+                        `entityType` TEXT NOT NULL,
+                        `entityId` TEXT NOT NULL,
+                        `summary` TEXT NOT NULL,
+                        `timestamp` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         @Volatile
         private var instance: CoapDatabase? = null
 
@@ -263,7 +416,7 @@ abstract class CoapDatabase : RoomDatabase() {
                     CoapDatabase::class.java,
                     "coap_local.db",
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }

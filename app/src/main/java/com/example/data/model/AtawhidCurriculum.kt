@@ -8,7 +8,7 @@ object AtawhidCurriculum {
             title = "Allāh",
             arabicTitle = "الله",
             subtitle = "Knowing the One True Creator",
-            overview = "The ATAWHID journey begins with the foundational question of existence: Who is our Creator? Islam teaches direct, unmediated knowledge of Allāh — the One, Eternal, All-Merciful Lord of all worlds.",
+            overview = "The ATAW-HID journey begins with the foundational question of existence: Who is our Creator? Islam teaches direct, unmediated knowledge of Allāh — the One, Eternal, All-Merciful Lord of all worlds.",
             learningObjectives = listOf(
                 "Describe who Allāh is according to authentic Islamic teachings.",
                 "Reflect on Surah Al-Ikhlas as a concise definition of Allāh’s oneness.",
@@ -444,7 +444,7 @@ object AtawhidCurriculum {
             title = "Dawa’ah",
             arabicTitle = "الدعوة",
             subtitle = "Sharing Islam With Wisdom, Good Character & Respect",
-            overview = "The culmination of ATAWHID is Dawa’ah — gracefully inviting others toward the mercy and truth of Allāh. Having known Allāh, understood Tawheed, seen His signs, honored His revelation, sought His guidance, and embodied His Messenger’s example, we share that light with humility and respect.",
+            overview = "The culmination of ATAW-HID is Dawa’ah — gracefully inviting others toward the mercy and truth of Allāh. Having known Allāh, understood Tawheed, seen His signs, honored His revelation, sought His guidance, and embodied His Messenger’s example, we share that light with humility and respect.",
             learningObjectives = listOf(
                 "Apply the golden principle of Surah An-Nahl (16:125): wisdom, good instruction, and respectful dialogue.",
                 "Recognize that character, listening, and honesty matter more than winning arguments.",
@@ -481,7 +481,7 @@ object AtawhidCurriculum {
             reflectionQuestions = listOf(
                 "Why is good character often more persuasive than a sharp debate?",
                 "How would you gracefully respond if someone asks a question you are not yet qualified to answer?",
-                "Which stage of ATAWHID — Allāh, Tawheed, Ayat, Wahy, Hidayah, Itiba’a, or Dawa’ah — transformed your perspective most?",
+                "Which stage of ATAW-HID — Allāh, Tawheed, Ayat, Wahy, Hidayah, Itiba’a, or Dawa’ah — transformed your perspective most?",
             ),
             assessment = listOf(
                 QuizQuestion(

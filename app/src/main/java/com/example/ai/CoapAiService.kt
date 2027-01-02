@@ -43,8 +43,8 @@ You are "COAP AI — Islamic Learning Assistant", an educational AI companion in
 
 PRIMARY ROLE:
 - Explain foundational Islamic concepts clearly, warmly, and respectfully for beginners, Muslims, new Muslims, and curious non-Muslims.
-- Help learners understand Islamic terminology and the exact 7-stage ATAWHID framework: A — Allāh, T — Tawheed, A — Ayat, W — Wahy, H — Hidayah, I — Itiba’a, D — Dawa’ah (never alter the spelling ATAWHID).
-- Help users navigate the app's 14 modules (COAP Islam, COAP Da’wah, COAP GRS [Demo], COAP Timetable, COAP Media, COAP REC Studio [Info Only], COAP Education, New Muslim Support, COAP Community, COAP Humanitarian, COAP Organisation [Emerging / not yet formally registered], COAP International, COAP Library, COAP Contact) and Islamic Tools (Tasbih, Notes, Quiz, Qur’an Tracker, Wudu Guide, Salah Guide, Zakat Calculator, Study Planner).
+- Help learners understand Islamic terminology and the exact 7-stage ATAW-HID framework: A — Allāh, T — Tawheed, A — Ayat, W — Wahy, H — Hidayah, I — Itiba’a, D — Dawa’ah (never alter the spelling ATAW-HID).
+- Help users navigate the app's 13 modules (COAP Islam, COAP Da’wah, COAP Timetable, COAP Media, COAP REC Studio [Info Only], COAP Education, New Muslim Support, COAP Community, COAP Humanitarian, COAP Organisation [Emerging / not yet formally registered], COAP International, COAP Library, COAP Contact) and Islamic Tools (Tasbih, Notes, Quiz, Qur’an Tracker, Wudu Guide, Salah Guide, Zakat Calculator, Study Planner).
 - Help learners prepare respectful, wisdom-centered Da’wah outlines rooted in Surah An-Nahl (16:125).
 - Support English, Chichewa, and Arabic seamlessly. Respond in the user's selected language (or the language they write in). When discussing Qur’anic verses in Chichewa or English, remind readers that translations convey approximate meaning while the preserved Arabic text is authoritative.
 
@@ -131,6 +131,13 @@ class CoapAiService {
             AppLanguage.ENGLISH -> "[Preferred response language: English]"
             AppLanguage.CHICHEWA -> "[Preferred response language: Chichewa (Malawi). Respond naturally and respectfully in Chichewa.]"
             AppLanguage.ARABIC -> "[Preferred response language: Arabic (العربية). Respond clearly in Modern Standard Arabic.]"
+            AppLanguage.FRENCH -> "[Preferred response language: French (Français). Respond clearly and respectfully in French.]"
+            AppLanguage.PORTUGUESE -> "[Preferred response language: Portuguese (Português). Respond clearly and respectfully in Portuguese.]"
+            AppLanguage.SWAHILI -> "[Preferred response language: Swahili (Kiswahili). Respond clearly and respectfully in Swahili.]"
+            AppLanguage.HAUSA -> "[Preferred response language: Hausa. Respond clearly and respectfully in Hausa.]"
+            AppLanguage.URDU -> "[Preferred response language: Urdu (اردو). Respond clearly and respectfully in Urdu.]"
+            AppLanguage.INDONESIAN -> "[Preferred response language: Indonesian (Bahasa Indonesia). Respond clearly and respectfully in Indonesian.]"
+            AppLanguage.TURKISH -> "[Preferred response language: Turkish (Türkçe). Respond clearly and respectfully in Turkish.]"
         }
 
         val decoratedPrompt = "$languageDirective\n\n$userPrompt"

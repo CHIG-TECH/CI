@@ -40,11 +40,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -57,13 +61,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ai.configureAppCheck
 import com.example.data.local.CoapDatabase
 import com.example.data.local.LocalPreferences
+import com.example.data.model.AppLanguage
 import com.example.data.model.DownloadStatus
 import com.example.data.model.SyncStatus
 import com.example.data.model.ThemeMode
-import com.example.data.model.stringsFor
+import com.example.data.model.stringsFromI18n
 import com.example.data.repository.CoapRepository
+import com.example.i18n.I18nSettingKeys
+import com.example.i18n.LocalCoapI18n
 import com.example.offline.AndroidNetworkMonitor
 import com.example.offline.DownloadStorageManager
+import com.example.ui.components.CoapLaunchSplash
 import com.example.ui.components.PortalSidebarContent
 import com.example.ui.components.PortalTopHeader
 import com.example.ui.navigation.CoapOverlayScreen
@@ -74,15 +82,22 @@ import com.example.ui.screens.AtawhidStageDetailScreen
 import com.example.ui.screens.BookmarksScreen
 import com.example.ui.screens.DownloadsScreen
 import com.example.ui.screens.DuaQuranOfflineScreen
+import com.example.ui.screens.EventsCalendarScreen
+import com.example.ui.screens.HadithCentreScreen
+import com.example.ui.screens.CommunitySupportScreen
+import com.example.ui.screens.LegalPrivacyScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.ModuleDetailScreen
 import com.example.ui.screens.ModulesHubScreen
 import com.example.ui.screens.OfflineReaderScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.data.repository.AdminRepository
 import com.example.ui.screens.ToolsScreen
+import com.example.ui.screens.admin.AdminControlPanelScreen
 import com.example.ui.theme.CoapNavyDeep
 import com.example.ui.theme.CoapTheme
+import com.example.ui.viewmodel.AdminViewModel
 import com.example.ui.viewmodel.CoapAiViewModel
 import com.example.ui.viewmodel.CoapMainViewModel
 import kotlinx.coroutines.launch
@@ -120,14 +135,18 @@ private fun CoapSuperAppRoot() {
         onDispose { networkMonitor.unregister() }
     }
 
+    val storageManager = remember(appContext) { DownloadStorageManager(appContext) }
+    val db = remember(appContext) { CoapDatabase.getInstance(appContext) }
     val repository = remember(appContext) {
-        val db = CoapDatabase.getInstance(appContext)
         CoapRepository(
             dao = db.coapDao(),
             preferences = LocalPreferences(appContext),
-            storageManager = DownloadStorageManager(appContext),
+            storageManager = storageManager,
             appContext = appContext,
         )
+    }
+    val adminRepository = remember(appContext) {
+        AdminRepository(dao = db.coapDao(), storageManager = storageManager)
     }
 
     val mainViewModel: CoapMainViewModel = viewModel(
@@ -136,8 +155,23 @@ private fun CoapSuperAppRoot() {
     val aiViewModel: CoapAiViewModel = viewModel(
         factory = CoapAiViewModel.Factory(repository, networkMonitor)
     )
+    val adminViewModel: AdminViewModel = viewModel(
+        factory = AdminViewModel.Factory(adminRepository, repository)
+    )
 
     val prefs by mainViewModel.preferences.collectAsStateWithLifecycle()
+    val adminSession by adminViewModel.session.collectAsStateWithLifecycle()
+    val adminHasSuper by adminViewModel.hasSuperAdmin.collectAsStateWithLifecycle()
+    val adminStats by adminViewModel.dashboardStats.collectAsStateWithLifecycle()
+    val adminContent by adminViewModel.content.collectAsStateWithLifecycle()
+    val adminUsers by adminViewModel.users.collectAsStateWithLifecycle()
+    val adminSettings by adminViewModel.settings.collectAsStateWithLifecycle()
+    val adminConfig by adminViewModel.appConfig.collectAsStateWithLifecycle()
+    val adminAnnouncements by adminViewModel.publishedAnnouncements.collectAsStateWithLifecycle()
+    val adminAuditLogs by adminViewModel.auditLogs.collectAsStateWithLifecycle()
+    val adminFeedback by adminViewModel.feedback.collectAsStateWithLifecycle()
+    val adminRecoveryCode by adminViewModel.oneTimeRecoveryCode.collectAsStateWithLifecycle()
+    val adminExportedJson by adminViewModel.exportedBackupJson.collectAsStateWithLifecycle()
     val syncPrefs by mainViewModel.offlineSyncPrefs.collectAsStateWithLifecycle()
     val networkStatus by mainViewModel.networkStatus.collectAsStateWithLifecycle()
     val bookmarks by mainViewModel.bookmarks.collectAsStateWithLifecycle()
@@ -167,7 +201,10 @@ private fun CoapSuperAppRoot() {
         ThemeMode.DARK -> true
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
-    val strings = remember(prefs.language) { stringsFor(prefs.language) }
+    val i18nState = remember(prefs.languageCode, adminSettings) {
+        I18nSettingKeys.buildState(prefs.languageCode, adminSettings)
+    }
+    val strings = remember(i18nState) { stringsFromI18n(i18nState) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
@@ -191,9 +228,12 @@ private fun CoapSuperAppRoot() {
         mainViewModel.setThemeMode(if (darkTheme) ThemeMode.LIGHT else ThemeMode.DARK)
     }
 
+    var showOpeningSplash by rememberSaveable { mutableStateOf(true) }
+
+    CompositionLocalProvider(LocalCoapI18n provides i18nState) {
     CoapTheme(
         darkTheme = darkTheme,
-        isRtl = prefs.language.isRtl,
+        isRtl = i18nState.isRtl,
         fontScale = prefs.fontScale,
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -244,6 +284,7 @@ private fun CoapSuperAppRoot() {
                             PortalTopHeader(
                                 strings = strings,
                                 currentLanguage = prefs.language,
+                                i18nState = i18nState,
                                 isDarkTheme = darkTheme,
                                 networkStatus = networkStatus,
                                 showMenuButton = !isWidePortal,
@@ -254,6 +295,10 @@ private fun CoapSuperAppRoot() {
                                 onSelectLanguage = {
                                     mainViewModel.setLanguage(it)
                                     aiViewModel.setLanguage(it)
+                                },
+                                onSelectLanguageCode = { code ->
+                                    mainViewModel.setLanguageCode(code)
+                                    aiViewModel.setLanguage(AppLanguage.fromCode(code))
                                 },
                                 onToggleTheme = toggleThemeQuick,
                                 onOpenSearch = { mainViewModel.openOverlay(CoapOverlayScreen.Search) },
@@ -284,6 +329,11 @@ private fun CoapSuperAppRoot() {
                                     },
                                     onOpenBookmarks = { mainViewModel.openOverlay(CoapOverlayScreen.Bookmarks) },
                                     onOpenSettings = { mainViewModel.openOverlay(CoapOverlayScreen.Settings) },
+                                    onOpenAdminPanel = { mainViewModel.openOverlay(CoapOverlayScreen.AdminPanel) },
+                                    onOpenHadith = { mainViewModel.openOverlay(CoapOverlayScreen.HadithCentre) },
+                                    onOpenEvents = { mainViewModel.openOverlay(CoapOverlayScreen.EventsCalendar) },
+                                    onOpenCommunity = { tab -> mainViewModel.openOverlay(CoapOverlayScreen.CommunityHub(tab)) },
+                                    onOpenPrivacyTerms = { mainViewModel.openOverlay(CoapOverlayScreen.PrivacyTerms) },
                                     modifier = Modifier.width(260.dp).fillMaxHeight(),
                                 )
                             }
@@ -344,14 +394,21 @@ private fun CoapSuperAppRoot() {
                                                     storageSummary = storageSummary,
                                                     syncPrefs = syncPrefs,
                                                     pendingQueueCount = pendingQueueCount,
+                                                    i18nState = i18nState,
                                                     onBack = { mainViewModel.popOverlay() },
                                                     onSelectLanguage = { mainViewModel.setLanguage(it) },
+                                                    onSelectLanguageCode = { code ->
+                                                        mainViewModel.setLanguageCode(code)
+                                                        aiViewModel.setLanguage(AppLanguage.fromCode(code))
+                                                    },
                                                     onSelectTheme = { mainViewModel.setThemeMode(it) },
                                                     onFontScaleChange = { mainViewModel.setFontScale(it) },
                                                     onToggleNotifications = { mainViewModel.setNotificationsEnabled(it) },
                                                     onToggleWifiOnly = { mainViewModel.setWifiOnlyDownloads(it) },
                                                     onOpenDownloads = { mainViewModel.openOverlay(CoapOverlayScreen.Downloads) },
                                                     onSyncNow = { mainViewModel.triggerSyncNow() },
+                                                    onOpenAdminPanel = { mainViewModel.openOverlay(CoapOverlayScreen.AdminPanel) },
+                                                    onOpenPrivacyTerms = { mainViewModel.openOverlay(CoapOverlayScreen.PrivacyTerms) },
                                                     onResetData = { mainViewModel.resetAllData() },
                                                 )
                                             }
@@ -419,6 +476,52 @@ private fun CoapSuperAppRoot() {
                                             CoapOverlayScreen.DuaQuran -> {
                                                 DuaQuranOfflineScreen(
                                                     strings = strings,
+                                                    quranProgress = quranProgress,
+                                                    bookmarks = bookmarks,
+                                                    arabicFontScale = prefs.arabicFontScale,
+                                                    readingTheme = prefs.quranReadingTheme,
+                                                    onArabicFontScaleChange = { mainViewModel.setArabicFontScale(it) },
+                                                    onReadingThemeChange = { mainViewModel.setQuranReadingTheme(it) },
+                                                    onToggleSurahCompleted = { mainViewModel.toggleSurahCompleted(it) },
+                                                    onToggleBookmark = { mainViewModel.toggleBookmark(it) },
+                                                    onBack = { mainViewModel.popOverlay() },
+                                                )
+                                            }
+
+                                            CoapOverlayScreen.HadithCentre -> {
+                                                HadithCentreScreen(
+                                                    bookmarks = bookmarks,
+                                                    arabicFontScale = prefs.arabicFontScale,
+                                                    onToggleBookmark = { mainViewModel.toggleBookmark(it) },
+                                                    onBack = { mainViewModel.popOverlay() },
+                                                )
+                                            }
+
+                                            CoapOverlayScreen.EventsCalendar -> {
+                                                EventsCalendarScreen(
+                                                    prayerCalcMethod = prefs.prayerCalcMethod,
+                                                    timezoneLabel = prefs.timezoneLabel,
+                                                    reminders = reminders,
+                                                    onSelectPrayerCalcMethod = { mainViewModel.setPrayerCalcMethod(it) },
+                                                    onSelectTimezone = { mainViewModel.setTimezoneLabel(it) },
+                                                    onAddReminder = { t, tm, dg, c -> mainViewModel.addReminder(t, tm, dg, c) },
+                                                    onBack = { mainViewModel.popOverlay() },
+                                                )
+                                            }
+
+                                            is CoapOverlayScreen.CommunityHub -> {
+                                                CommunitySupportScreen(
+                                                    initialTab = topOverlay.initialTab,
+                                                    onOpenModule = { mainViewModel.openOverlay(CoapOverlayScreen.ModuleDetail(it)) },
+                                                    onOpenDownloads = { mainViewModel.openOverlay(CoapOverlayScreen.Downloads) },
+                                                    onOpenDuaQuran = { mainViewModel.openOverlay(CoapOverlayScreen.DuaQuran) },
+                                                    onOpenHadith = { mainViewModel.openOverlay(CoapOverlayScreen.HadithCentre) },
+                                                    onBack = { mainViewModel.popOverlay() },
+                                                )
+                                            }
+
+                                            CoapOverlayScreen.PrivacyTerms -> {
+                                                LegalPrivacyScreen(
                                                     onBack = { mainViewModel.popOverlay() },
                                                 )
                                             }
@@ -429,6 +532,39 @@ private fun CoapSuperAppRoot() {
                                                     download = item,
                                                     onBack = { mainViewModel.popOverlay() },
                                                     readText = { path -> mainViewModel.readOfflineResourceText(path) },
+                                                )
+                                            }
+
+                                            CoapOverlayScreen.AdminPanel -> {
+                                                AdminControlPanelScreen(
+                                                    adminViewModel = adminViewModel,
+                                                    session = adminSession,
+                                                    hasSuperAdmin = adminHasSuper,
+                                                    stats = adminStats,
+                                                    content = adminContent,
+                                                    users = adminUsers,
+                                                    settings = adminSettings,
+                                                    auditLogs = adminAuditLogs,
+                                                    networkStatus = networkStatus,
+                                                    storageSummary = storageSummary,
+                                                    feedback = adminFeedback,
+                                                    recoveryCode = adminRecoveryCode,
+                                                    exportedBackupJson = adminExportedJson,
+                                                    i18nState = i18nState,
+                                                    onBack = { mainViewModel.popOverlay() },
+                                                    onOpenAtawhid = {
+                                                        mainViewModel.popOverlay()
+                                                        mainViewModel.selectTab(CoapTab.ATAWHID)
+                                                    },
+                                                    onOpenDownloads = {
+                                                        mainViewModel.openOverlay(CoapOverlayScreen.Downloads)
+                                                    },
+                                                    onOpenBookmarks = {
+                                                        mainViewModel.openOverlay(CoapOverlayScreen.Bookmarks)
+                                                    },
+                                                    onOpenDuaQuran = {
+                                                        mainViewModel.openOverlay(CoapOverlayScreen.DuaQuran)
+                                                    },
                                                 )
                                             }
                                         }
@@ -462,6 +598,20 @@ private fun CoapSuperAppRoot() {
                                                     onOpenSearch = { mainViewModel.openOverlay(CoapOverlayScreen.Search) },
                                                     onOpenBookmarks = { mainViewModel.openOverlay(CoapOverlayScreen.Bookmarks) },
                                                     onOpenSettings = { mainViewModel.openOverlay(CoapOverlayScreen.Settings) },
+                                                    publishedAnnouncements = adminAnnouncements,
+                                                    adminConfig = adminConfig,
+                                                    onOpenHadith = { mainViewModel.openOverlay(CoapOverlayScreen.HadithCentre) },
+                                                    onOpenEvents = { mainViewModel.openOverlay(CoapOverlayScreen.EventsCalendar) },
+                                                    onOpenCommunity = { tab -> mainViewModel.openOverlay(CoapOverlayScreen.CommunityHub(tab)) },
+                                                    showDailyVerse = prefs.showDailyVerse,
+                                                    showDailyHadith = prefs.showDailyHadith,
+                                                    showPrayerNotice = prefs.showPrayerNotice,
+                                                    showEventsWidget = prefs.showEventsWidget,
+                                                    prayerCalcMethod = prefs.prayerCalcMethod,
+                                                    timezoneLabel = prefs.timezoneLabel,
+                                                    onUpdateDashboardPrefs = { v, h, p, e ->
+                                                        mainViewModel.setDashboardWidgetVisibility(v, h, p, e)
+                                                    },
                                                 )
 
                                                 CoapTab.ATAWHID -> AtawhidScreen(
@@ -569,6 +719,26 @@ private fun CoapSuperAppRoot() {
                                     scope.launch { drawerState.close() }
                                     mainViewModel.openOverlay(CoapOverlayScreen.Settings)
                                 },
+                                onOpenAdminPanel = {
+                                    scope.launch { drawerState.close() }
+                                    mainViewModel.openOverlay(CoapOverlayScreen.AdminPanel)
+                                },
+                                onOpenHadith = {
+                                    scope.launch { drawerState.close() }
+                                    mainViewModel.openOverlay(CoapOverlayScreen.HadithCentre)
+                                },
+                                onOpenEvents = {
+                                    scope.launch { drawerState.close() }
+                                    mainViewModel.openOverlay(CoapOverlayScreen.EventsCalendar)
+                                },
+                                onOpenCommunity = { tab ->
+                                    scope.launch { drawerState.close() }
+                                    mainViewModel.openOverlay(CoapOverlayScreen.CommunityHub(tab))
+                                },
+                                onOpenPrivacyTerms = {
+                                    scope.launch { drawerState.close() }
+                                    mainViewModel.openOverlay(CoapOverlayScreen.PrivacyTerms)
+                                },
                             )
                         }
                     },
@@ -576,6 +746,13 @@ private fun CoapSuperAppRoot() {
                     portalContent()
                 }
             }
+
+            CoapLaunchSplash(
+                visible = showOpeningSplash,
+                darkTheme = darkTheme,
+                onDismiss = { showOpeningSplash = false },
+            )
         }
+    }
     }
 }

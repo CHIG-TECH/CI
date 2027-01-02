@@ -113,25 +113,67 @@ fun AiAssistantScreen(
         }
     }
 
-    val starterPrompts = remember(aiState.selectedLanguage) {
+    val starterPrompts: List<String> = remember(aiState.selectedLanguage) {
         when (aiState.selectedLanguage) {
             AppLanguage.ENGLISH -> listOf(
                 "Explain Tawheed simply for a beginner",
-                "Walk me through the 7 ATAWHID stages",
+                "Walk me through the 7 ATAW-HID stages",
                 "How do I share Islam respectfully?",
                 "Guide me through COAP modules for new Muslims",
             )
             AppLanguage.CHICHEWA -> listOf(
                 "Fotokozani za Tawheed mophweka kwa woyamba",
-                "Ndiuzeni magawo 7 a ATAWHID",
+                "Ndiuzeni magawo 7 a ATAW-HID",
                 "Tingagawane bwanji za Chisilamu mwaulemu?",
                 "Ndi magulu ati omwe amathandiza Musilamu watsopano?",
             )
             AppLanguage.ARABIC -> listOf(
                 "اشرح مفهوم التوحيد بأسلوب مبسط للمبتدئين",
-                "ما هي مراحل برنامج ATAWHID السبع؟",
+                "ما هي مراحل برنامج ATAW-HID السبع؟",
                 "كيف نقدم الدعوة بالحكمة والموعظة الحسنة؟",
                 "ما هي الأقسام المناسبة للمسلمين الجدد في التطبيق؟",
+            )
+            AppLanguage.FRENCH -> listOf(
+                "Expliquez le Tawheed simplement pour un débutant",
+                "Présentez les 7 étapes d’ATAW-HID",
+                "Comment partager l’Islam avec sagesse et respect ?",
+                "Quels modules COAP aident les nouveaux musulmans ?",
+            )
+            AppLanguage.PORTUGUESE -> listOf(
+                "Explique o Tawheed de forma simples para iniciantes",
+                "Quais são as 7 etapas do programa ATAW-HID?",
+                "Como partilhar o Islão com respeito e sabedoria?",
+                "Quais módulos COAP ajudam novos muçulmanos?",
+            )
+            AppLanguage.SWAHILI -> listOf(
+                "Eleza Tawheed kwa urahisi kwa anayeanza",
+                "Nieleze hatua 7 za programu ya ATAW-HID",
+                "Tunawezaje kushiriki Uislamu kwa hekima?",
+                "Ni sehemu zipi za COAP zinafaa kwa Waislamu wapya?",
+            )
+            AppLanguage.HAUSA -> listOf(
+                "Bayyana Tawheed a sauƙaƙe ga mafari",
+                "Menene matakai 7 na shirin ATAW-HID?",
+                "Ta yaya za mu isar da Musulunci cikin hikima?",
+                "Waɗanne ɓangarori na COAP suka dace da sabbin Musulmai?",
+            )
+            AppLanguage.URDU -> listOf(
+                "ابتدائی افراد کے لیے توحید کو آسان الفاظ میں بیان کریں",
+                "ATAW-HID پروگرام کے 7 مراحل کیا ہیں؟",
+                "حکمت اور احترام کے ساتھ دعوت کیسے دی جائے؟",
+                "نومسلموں کے لیے COAP کے کون سے ماڈیولز مفید ہیں؟",
+            )
+            AppLanguage.INDONESIAN -> listOf(
+                "Jelaskan Tauhid secara sederhana bagi pemula",
+                "Apa saja 7 tahap program ATAW-HID?",
+                "Bagaimana menyampaikan Islam dengan bijaksana?",
+                "Modul COAP mana yang cocok untuk mualaf?",
+            )
+            AppLanguage.TURKISH -> listOf(
+                "Yeni başlayanlar için Tevhid’i basitçe açıklayın",
+                "ATAW-HID programının 7 aşaması nelerdir?",
+                "İslam’ı hikmet ve saygıyla nasıl paylaşırız?",
+                "Yeni Müslümanlar için hangi COAP modülleri uygundur?",
             )
         }
     }
@@ -275,7 +317,7 @@ fun AiAssistantScreen(
                         FilterChip(
                             selected = false,
                             onClick = onOpenAtawhid,
-                            label = { Text("${strings.aiLocalGuideBadge}: ATAWHID") },
+                            label = { Text("${strings.aiLocalGuideBadge}: ATAW-HID") },
                         )
                     }
                     item {
@@ -336,7 +378,7 @@ fun AiAssistantScreen(
                                 color = Color.White,
                             )
                             Text(
-                                text = "Ask about Islam, ATAWHID, terminology, or Da’wah preparation in English, Chichewa, or Arabic.",
+                                text = "Ask about Islam, ATAW-HID, terminology, or Da’wah preparation in any supported language.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.88f),
                             )

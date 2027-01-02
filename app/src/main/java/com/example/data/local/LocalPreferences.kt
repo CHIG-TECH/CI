@@ -38,6 +38,15 @@ class LocalPreferences(private val context: Context) {
         val LAST_SYNC_STATUS = stringPreferencesKey("last_sync_status")
         val WIFI_ONLY_DOWNLOADS = booleanPreferencesKey("wifi_only_downloads")
         val STARTER_PACKS_INITIALIZED = booleanPreferencesKey("starter_packs_initialized")
+        // Ultimate Edition dashboard & reader personalization keys (additive)
+        val SHOW_DAILY_VERSE = booleanPreferencesKey("show_daily_verse")
+        val SHOW_DAILY_HADITH = booleanPreferencesKey("show_daily_hadith")
+        val SHOW_PRAYER_NOTICE = booleanPreferencesKey("show_prayer_notice")
+        val SHOW_EVENTS_WIDGET = booleanPreferencesKey("show_events_widget")
+        val ARABIC_FONT_SCALE = floatPreferencesKey("arabic_font_scale")
+        val PRAYER_CALC_METHOD = stringPreferencesKey("prayer_calc_method")
+        val TIMEZONE_LABEL = stringPreferencesKey("timezone_label")
+        val QURAN_READING_THEME = stringPreferencesKey("quran_reading_theme")
     }
 
     val preferences: Flow<UserPreferencesState> = context.coapDataStore.data.map { prefs ->
@@ -49,7 +58,8 @@ class LocalPreferences(private val context: Context) {
             .filter { it.isNotBlank() }
 
         UserPreferencesState(
-            language = AppLanguage.entries.firstOrNull { it.code == langCode } ?: AppLanguage.ENGLISH,
+            language = AppLanguage.fromCode(langCode),
+            languageCode = langCode.lowercase(),
             themeMode = ThemeMode.entries.firstOrNull { it.key == themeKey } ?: ThemeMode.SYSTEM,
             fontScale = (prefs[Keys.FONT_SCALE] ?: 1.0f).coerceIn(0.85f, 1.3f),
             tasbihCount = prefs[Keys.TASBIH_COUNT] ?: 0,
@@ -57,6 +67,14 @@ class LocalPreferences(private val context: Context) {
             tasbihPhraseIndex = prefs[Keys.TASBIH_PHRASE] ?: 0,
             localNotificationsEnabled = prefs[Keys.LOCAL_NOTIFICATIONS] ?: true,
             recentlyVisitedModuleIds = recent,
+            showDailyVerse = prefs[Keys.SHOW_DAILY_VERSE] ?: true,
+            showDailyHadith = prefs[Keys.SHOW_DAILY_HADITH] ?: true,
+            showPrayerNotice = prefs[Keys.SHOW_PRAYER_NOTICE] ?: true,
+            showEventsWidget = prefs[Keys.SHOW_EVENTS_WIDGET] ?: true,
+            arabicFontScale = (prefs[Keys.ARABIC_FONT_SCALE] ?: 1.0f).coerceIn(0.85f, 1.6f),
+            prayerCalcMethod = prefs[Keys.PRAYER_CALC_METHOD] ?: "Local Masjid Timetable (Recommended)",
+            timezoneLabel = prefs[Keys.TIMEZONE_LABEL] ?: "Africa/Blantyre (CAT, UTC+2)",
+            quranReadingTheme = prefs[Keys.QURAN_READING_THEME] ?: "default",
         )
     }
 
@@ -70,7 +88,12 @@ class LocalPreferences(private val context: Context) {
     }
 
     suspend fun setLanguage(language: AppLanguage) {
-        context.coapDataStore.edit { it[Keys.LANGUAGE] = language.code }
+        setLanguageCode(language.code)
+    }
+
+    suspend fun setLanguageCode(code: String) {
+        val clean = code.trim().lowercase().ifEmpty { AppLanguage.ENGLISH.code }
+        context.coapDataStore.edit { it[Keys.LANGUAGE] = clean }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
@@ -117,6 +140,36 @@ class LocalPreferences(private val context: Context) {
 
     suspend fun setStarterPacksInitialized(done: Boolean) {
         context.coapDataStore.edit { it[Keys.STARTER_PACKS_INITIALIZED] = done }
+    }
+
+    suspend fun setDashboardWidgetVisibility(
+        showDailyVerse: Boolean? = null,
+        showDailyHadith: Boolean? = null,
+        showPrayerNotice: Boolean? = null,
+        showEventsWidget: Boolean? = null,
+    ) {
+        context.coapDataStore.edit { prefs ->
+            showDailyVerse?.let { prefs[Keys.SHOW_DAILY_VERSE] = it }
+            showDailyHadith?.let { prefs[Keys.SHOW_DAILY_HADITH] = it }
+            showPrayerNotice?.let { prefs[Keys.SHOW_PRAYER_NOTICE] = it }
+            showEventsWidget?.let { prefs[Keys.SHOW_EVENTS_WIDGET] = it }
+        }
+    }
+
+    suspend fun setArabicFontScale(scale: Float) {
+        context.coapDataStore.edit { it[Keys.ARABIC_FONT_SCALE] = scale.coerceIn(0.85f, 1.6f) }
+    }
+
+    suspend fun setPrayerCalcMethod(method: String) {
+        context.coapDataStore.edit { it[Keys.PRAYER_CALC_METHOD] = method }
+    }
+
+    suspend fun setTimezoneLabel(label: String) {
+        context.coapDataStore.edit { it[Keys.TIMEZONE_LABEL] = label }
+    }
+
+    suspend fun setQuranReadingTheme(theme: String) {
+        context.coapDataStore.edit { it[Keys.QURAN_READING_THEME] = theme }
     }
 
     suspend fun clearAll() {

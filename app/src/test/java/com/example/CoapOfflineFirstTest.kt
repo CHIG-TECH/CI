@@ -146,10 +146,10 @@ class CoapOfflineFirstTest {
             v1Db.version = 1
             v1Db.close()
 
-            // Re-open with Room v2 and apply MIGRATION_1_2
+            // Re-open with Room v3 and apply chained migrations MIGRATION_1_2 -> MIGRATION_2_3
             val migrated = Room.databaseBuilder(context, CoapDatabase::class.java, dbFile.absolutePath)
                 .openHelperFactory(FrameworkSQLiteOpenHelperFactory())
-                .addMigrations(CoapDatabase.MIGRATION_1_2)
+                .addMigrations(CoapDatabase.MIGRATION_1_2, CoapDatabase.MIGRATION_2_3)
                 .allowMainThreadQueries()
                 .build()
 
@@ -203,7 +203,7 @@ class CoapOfflineFirstTest {
 
         val content = repository.readOfflineResourceText(atawhidPack.localPath)
         assertNotNull(content)
-        assertTrue(content!!.contains("ATAWHID"))
+        assertTrue(content!!.contains("ATAW-HID"))
 
         val duaPack = downloads.first { it.id == "pack_dua_quran_starter" }
         assertEquals(DownloadStatus.COMPLETED, duaPack.status)

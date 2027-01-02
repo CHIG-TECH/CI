@@ -185,7 +185,11 @@ class CoapMainViewModel(
     }
 
     fun setLanguage(language: AppLanguage) {
-        viewModelScope.launch { repository.setLanguage(language) }
+        setLanguageCode(language.code)
+    }
+
+    fun setLanguageCode(code: String) {
+        viewModelScope.launch { repository.setLanguageCode(code) }
     }
 
     fun setThemeMode(mode: ThemeMode) {
@@ -198,6 +202,33 @@ class CoapMainViewModel(
 
     fun setNotificationsEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.setNotificationsEnabled(enabled) }
+    }
+
+    fun setDashboardWidgetVisibility(
+        showDailyVerse: Boolean? = null,
+        showDailyHadith: Boolean? = null,
+        showPrayerNotice: Boolean? = null,
+        showEventsWidget: Boolean? = null,
+    ) {
+        viewModelScope.launch {
+            repository.setDashboardWidgetVisibility(showDailyVerse, showDailyHadith, showPrayerNotice, showEventsWidget)
+        }
+    }
+
+    fun setArabicFontScale(scale: Float) {
+        viewModelScope.launch { repository.setArabicFontScale(scale) }
+    }
+
+    fun setPrayerCalcMethod(method: String) {
+        viewModelScope.launch { repository.setPrayerCalcMethod(method) }
+    }
+
+    fun setTimezoneLabel(label: String) {
+        viewModelScope.launch { repository.setTimezoneLabel(label) }
+    }
+
+    fun setQuranReadingTheme(theme: String) {
+        viewModelScope.launch { repository.setQuranReadingTheme(theme) }
     }
 
     fun incrementTasbih() {

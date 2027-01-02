@@ -47,13 +47,31 @@ class CoapRepository(
     val syncQueue: Flow<List<SyncQueueEntity>> = dao.getSyncQueue()
     val chatMessages: Flow<List<ChatMessageEntity>> = dao.getChatMessages()
 
-    suspend fun setLanguage(language: AppLanguage) = preferences.setLanguage(language)
+    suspend fun setLanguage(language: AppLanguage) = setLanguageCode(language.code)
+
+    suspend fun setLanguageCode(code: String) {
+        val clean = code.trim().lowercase().ifEmpty { AppLanguage.ENGLISH.code }
+        preferences.setLanguageCode(clean)
+        enqueueSyncEvent("preference", "language", "UPSERT", clean)
+    }
     suspend fun setThemeMode(mode: ThemeMode) = preferences.setThemeMode(mode)
     suspend fun setFontScale(scale: Float) = preferences.setFontScale(scale)
     suspend fun setNotificationsEnabled(enabled: Boolean) = preferences.setNotificationsEnabled(enabled)
     suspend fun setWifiOnlyDownloads(wifiOnly: Boolean) = preferences.setWifiOnlyDownloads(wifiOnly)
     suspend fun setTasbih(count: Int, target: Int, phraseIndex: Int) =
         preferences.setTasbih(count, target, phraseIndex)
+
+    suspend fun setDashboardWidgetVisibility(
+        showDailyVerse: Boolean? = null,
+        showDailyHadith: Boolean? = null,
+        showPrayerNotice: Boolean? = null,
+        showEventsWidget: Boolean? = null,
+    ) = preferences.setDashboardWidgetVisibility(showDailyVerse, showDailyHadith, showPrayerNotice, showEventsWidget)
+
+    suspend fun setArabicFontScale(scale: Float) = preferences.setArabicFontScale(scale)
+    suspend fun setPrayerCalcMethod(method: String) = preferences.setPrayerCalcMethod(method)
+    suspend fun setTimezoneLabel(label: String) = preferences.setTimezoneLabel(label)
+    suspend fun setQuranReadingTheme(theme: String) = preferences.setQuranReadingTheme(theme)
 
     suspend fun recordRecentModule(moduleId: String) = preferences.recordRecentModule(moduleId)
 

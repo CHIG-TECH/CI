@@ -17,4 +17,9 @@ sealed interface CoapOverlayScreen {
     data object Downloads : CoapOverlayScreen
     data object DuaQuran : CoapOverlayScreen
     data class OfflineReader(val downloadId: String) : CoapOverlayScreen
+    data object AdminPanel : CoapOverlayScreen
+    data object HadithCentre : CoapOverlayScreen
+    data object EventsCalendar : CoapOverlayScreen
+    data class CommunityHub(val initialTab: Int = 0) : CoapOverlayScreen
+    data object PrivacyTerms : CoapOverlayScreen
 }

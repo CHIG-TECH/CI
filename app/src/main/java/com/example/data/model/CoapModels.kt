@@ -12,6 +12,18 @@ enum class AppLanguage(
     ENGLISH("en", "English", "English", false),
     CHICHEWA("ny", "Chichewa", "Chichewa", false),
     ARABIC("ar", "Arabic", "العربية", true),
+    FRENCH("fr", "French", "Français", false),
+    PORTUGUESE("pt", "Portuguese", "Português", false),
+    SWAHILI("sw", "Swahili", "Kiswahili", false),
+    HAUSA("ha", "Hausa", "Hausa", false),
+    URDU("ur", "Urdu", "اردو", true),
+    INDONESIAN("id", "Indonesian", "Bahasa Indonesia", false),
+    TURKISH("tr", "Turkish", "Türkçe", false);
+
+    companion object {
+        fun fromCode(code: String?): AppLanguage =
+            entries.firstOrNull { it.code.equals(code?.trim(), ignoreCase = true) } ?: ENGLISH
+    }
 }
 
 enum class ThemeMode(val key: String) {
@@ -167,6 +179,7 @@ data class ChatMessage(
 
 data class UserPreferencesState(
     val language: AppLanguage = AppLanguage.ENGLISH,
+    val languageCode: String = language.code,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val fontScale: Float = 1.0f,
     val tasbihCount: Int = 0,
@@ -174,6 +187,15 @@ data class UserPreferencesState(
     val tasbihPhraseIndex: Int = 0,
     val localNotificationsEnabled: Boolean = true,
     val recentlyVisitedModuleIds: List<String> = emptyList(),
+    // Ultimate Edition personalization (additive defaults)
+    val showDailyVerse: Boolean = true,
+    val showDailyHadith: Boolean = true,
+    val showPrayerNotice: Boolean = true,
+    val showEventsWidget: Boolean = true,
+    val arabicFontScale: Float = 1.0f,
+    val prayerCalcMethod: String = "Local Masjid Timetable (Recommended)",
+    val timezoneLabel: String = "Africa/Blantyre (CAT, UTC+2)",
+    val quranReadingTheme: String = "default", // default, sepia, night
 )
 
 object CoapIdentity {

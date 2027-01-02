@@ -148,10 +148,10 @@ object StarterContentCatalog {
     val starterPacks: List<StarterPackSeed> = listOf(
         StarterPackSeed(
             id = "pack_atawhid_en",
-            title = "ATAWHID 7-Stage Complete Reader",
+            title = "ATAW-HID 7-Stage Complete Reader",
             category = "Guide",
             language = "EN",
-            description = "Full offline study document containing all 7 ATAWHID stages (Allāh, Tawheed, Ayat, Wahy, Hidayah, Itiba’a, Dawa’ah), learning objectives, and practical examples.",
+            description = "Full offline study document containing all 7 ATAW-HID stages (Allāh, Tawheed, Ayat, Wahy, Hidayah, Itiba’a, Dawa’ah), learning objectives, and practical examples.",
             sourceEdition = "COAP Da’wah Curriculum — Edition 1.0 (Local Starter Pack)",
             fileName = "coap_atawhid_guide_en.txt",
             bundledTextContent = buildAtawhidGuideText(),
@@ -198,20 +198,20 @@ object StarterContentCatalog {
         ),
         StarterPackSeed(
             id = "pack_chichewa_intro",
-            title = "Chichewa: Zoyambirira za Chisilamu & ATAWHID",
+            title = "Chichewa: Zoyambirira za Chisilamu & ATAW-HID",
             category = "Guide",
             language = "NY",
-            description = "Bukhu lachifupi la Chisilamu ndi magawo 7 a ATAWHID m’Chichewa kuti muwerenge popanda intaneti.",
+            description = "Bukhu lachifupi la Chisilamu ndi magawo 7 a ATAW-HID m’Chichewa kuti muwerenge popanda intaneti.",
             sourceEdition = "COAP Chichewa Starter — Edition 1.0 (Zomba, Malawi)",
             fileName = "coap_chichewa_starter_ny.txt",
             bundledTextContent = buildChichewaStarterText(),
         ),
         StarterPackSeed(
             id = "pack_arabic_intro",
-            title = "دليل مبادئ التوحيد وبرنامج ATAWHID",
+            title = "دليل مبادئ التوحيد وبرنامج ATAW-HID",
             category = "Guide",
             language = "AR",
-            description = "ملخص تعريفي متاح دون إنترنت حول المبادئ الأساسية للإسلام ومراحل برنامج ATAWHID السبع.",
+            description = "ملخص تعريفي متاح دون إنترنت حول المبادئ الأساسية للإسلام ومراحل برنامج ATAW-HID السبع.",
             sourceEdition = "COAP الإصدار العربي الأولي — ١.٠",
             fileName = "coap_arabic_starter_ar.txt",
             bundledTextContent = buildArabicStarterText(),
@@ -219,7 +219,7 @@ object StarterContentCatalog {
     )
 
     private fun buildAtawhidGuideText(): String = buildString {
-        appendLine("COAP | DA’AWATUL-RUSUL — ATAWHID COMPLETE 7-STAGE READER")
+        appendLine("COAP | DA’AWATUL-RUSUL — ATAW-HID COMPLETE 7-STAGE READER")
         appendLine("Organisation: ${CoapIdentity.ORGANISATION}")
         appendLine("Motto: ${CoapIdentity.MOTTO}")
         appendLine("Edition: 1.0 (Offline Starter Pack)")
@@ -309,7 +309,7 @@ object StarterContentCatalog {
     }
 
     private fun buildChichewaStarterText(): String = """
-        COAP | DA’AWATUL-RUSUL — ZOYAMBIRIRA ZA CHISILAMU NDI ATAWHID
+        COAP | DA’AWATUL-RUSUL — ZOYAMBIRIRA ZA CHISILAMU NDI ATAW-HID
         Chiyankhulo: Chichewa (Malawi)
         Mawu Oyamba: Kutsitsimutsa ndi Kugawana Choonadi
         ========================================================
@@ -317,7 +317,7 @@ object StarterContentCatalog {
         1. CHISILAMU NDI CHIYANI?
         Chisilamu ndi kudzichepetsa mwamtendere ku chifuniro cha Allāh, Mlengi Mmodzi Woona.
 
-        2. MAGAWO 7 A ATAWHID:
+        2. MAGAWO 7 A ATAW-HID:
         - A — Allāh: Kumudziwa Mlengi Mmodzi wachifundo ndi wachilungamo.
         - T — Tawheed: Kupembedza Allāh Yekha popanda mphatikizo.
         - A — Ayat: Kuona zizindikiro za Allāh m’chilengedwe ndi m’Qur’an.
@@ -330,12 +330,12 @@ object StarterContentCatalog {
     """.trimIndent()
 
     private fun buildArabicStarterText(): String = """
-        COAP | دعوة جميع الرسل — دليل مبادئ التوحيد وبرنامج ATAWHID
+        COAP | دعوة جميع الرسل — دليل مبادئ التوحيد وبرنامج ATAW-HID
         الشعار: إحياء الحق ومشاركته
         المقر: زومبا، ملاوي (مبادرة ناشئة قيد التسجيل الرسمي)
         ========================================================
 
-        مراحل برنامج ATAWHID السبع:
+        مراحل برنامج ATAW-HID السبع:
         1. A — الله (Allāh): معرفة الخالق الواحد الأحد الرحيم.
         2. T — التوحيد (Tawheed): إفراد الله بالعبادة والربوبية والأسماء والصفات.
         3. A — الآيات (Ayat): التأمل في آيات الله الكونية والقرآنية.

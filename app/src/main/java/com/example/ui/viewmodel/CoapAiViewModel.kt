@@ -98,7 +98,7 @@ class CoapAiViewModel(
             _state.update {
                 it.copy(
                     status = AiChatUiStatus.Error(
-                        message = "You are offline. COAP AI requires an internet connection. Your saved messages remain readable, and offline study guides remain available in ATAWHID and Download Centre.",
+                        message = "You are offline. COAP AI requires an internet connection. Your saved messages remain readable, and offline study guides remain available in ATAW-HID and Download Centre.",
                         failedPrompt = prompt,
                     )
                 )

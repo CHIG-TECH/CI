@@ -129,7 +129,7 @@ fun AtawhidScreen(
             ) {
                 CoapAsyncArt(
                     resId = R.drawable.img_atawhid_banner,
-                    contentDescription = "ATAWHID sacred geometric astrolabe banner",
+                    contentDescription = "ATAW-HID sacred geometric astrolabe banner",
                     modifier = Modifier.fillMaxSize(),
                 )
                 Box(
@@ -312,7 +312,7 @@ fun AtawhidScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Need help with ATAWHID?",
+                            text = "Need help with ATAW-HID?",
                             style = MaterialTheme.typography.titleMedium,
                             color = Color.White,
                         )
@@ -324,7 +324,7 @@ fun AtawhidScreen(
                     }
                     Button(
                         onClick = {
-                            onAskAi("Please give me a beginner-friendly overview of the 7 stages of the ATAWHID framework (Allāh, Tawheed, Ayat, Wahy, Hidayah, Itiba’a, Dawa’ah).")
+                            onAskAi("Please give me a beginner-friendly overview of the 7 stages of the ATAW-HID framework (Allāh, Tawheed, Ayat, Wahy, Hidayah, Itiba’a, Dawa’ah).")
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = CoapGold,
@@ -500,7 +500,7 @@ fun AtawhidStageDetailScreen(
                     BookmarkEntity(
                         id = "atawhid_${stage.number}",
                         type = "atawhid",
-                        title = "ATAWHID Stage ${stage.number}: ${stage.title}",
+                        title = "ATAW-HID Stage ${stage.number}: ${stage.title}",
                         subtitle = stage.subtitle,
                         targetId = stage.number.toString(),
                     )
@@ -624,7 +624,7 @@ fun AtawhidStageDetailScreen(
                 item {
                     OutlinedButton(
                         onClick = {
-                            onAskAi("Explain Stage ${stage.number} (${stage.title}) of the ATAWHID framework with a simple beginner example and verified Qur'anic principle.")
+                            onAskAi("Explain Stage ${stage.number} (${stage.title}) of the ATAW-HID framework with a simple beginner example and verified Qur'anic principle.")
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {

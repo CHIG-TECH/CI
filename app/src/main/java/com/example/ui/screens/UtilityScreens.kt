@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -65,7 +67,10 @@ import com.example.data.model.StarterContentCatalog
 import com.example.data.model.StorageSummary
 import com.example.data.model.ThemeMode
 import com.example.data.model.UserPreferencesState
+import com.example.i18n.I18nState
+import com.example.i18n.LocalCoapI18n
 import com.example.offline.DownloadStorageManager
+import com.example.ui.components.CoapOfficialLogoCard
 import com.example.ui.components.NoticeBanner
 import com.example.ui.components.OverlayTopBar
 import com.example.ui.components.PillBadge
@@ -75,6 +80,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     strings: LocalizedStrings,
@@ -82,17 +88,22 @@ fun SettingsScreen(
     storageSummary: StorageSummary,
     syncPrefs: OfflineSyncPrefs,
     pendingQueueCount: Int,
+    i18nState: I18nState = I18nState(activeCode = preferences.languageCode),
     onBack: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
+    onSelectLanguageCode: (String) -> Unit = { onSelectLanguage(AppLanguage.fromCode(it)) },
     onSelectTheme: (ThemeMode) -> Unit,
     onFontScaleChange: (Float) -> Unit,
     onToggleNotifications: (Boolean) -> Unit,
     onToggleWifiOnly: (Boolean) -> Unit,
     onOpenDownloads: () -> Unit,
     onSyncNow: () -> Unit,
+    onOpenAdminPanel: () -> Unit = {},
+    onOpenPrivacyTerms: () -> Unit = {},
     onResetData: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
+    val i18n = LocalCoapI18n.current
     var showResetDialog by remember { mutableStateOf(false) }
 
     val lastSyncFormatted = remember(syncPrefs.lastSyncAt) {
@@ -121,16 +132,25 @@ fun SettingsScreen(
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(strings.languageLabel, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Selecting Arabic enables full right-to-left (RTL) layout across the app.",
+                            i18n.t("settings.language_hint"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AppLanguage.entries.forEach { lang ->
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            i18nState.languages.forEach { lang ->
+                                val selected = i18nState.activeCode.equals(lang.code, ignoreCase = true)
                                 FilterChip(
-                                    selected = preferences.language == lang,
-                                    onClick = { onSelectLanguage(lang) },
-                                    label = { Text(lang.nativeName) },
+                                    selected = selected,
+                                    onClick = { onSelectLanguageCode(lang.code) },
+                                    label = {
+                                        Text(
+                                            if (lang.isRtl) "${lang.nativeName} · ${i18n.t("common.rtl_badge")}"
+                                            else lang.nativeName
+                                        )
+                                    },
                                     modifier = Modifier.testTag("settings_lang_${lang.code}"),
                                 )
                             }
@@ -264,6 +284,35 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        OutlinedButton(
+                            onClick = onOpenPrivacyTerms,
+                            modifier = Modifier.fillMaxWidth().testTag("settings_privacy_terms_button"),
+                        ) {
+                            Text(i18n.t("nav.privacy_terms"))
+                        }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    border = BorderStroke(1.dp, CoapGold.copy(alpha = 0.55f)),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(i18n.t("nav.login"), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            i18n.t("settings.login_card_desc"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Button(
+                            onClick = onOpenAdminPanel,
+                            modifier = Modifier.fillMaxWidth().testTag("settings_admin_panel_button"),
+                        ) {
+                            Text(i18n.t("settings.login_cta"))
+                        }
                     }
                 }
             }
@@ -278,7 +327,12 @@ fun SettingsScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CoapOfficialLogoCard(
+                            logoHeight = 104.dp,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(4.dp))
                         Text(strings.aboutTitle, style = MaterialTheme.typography.titleMedium)
                         Text(CoapIdentity.ORGANISATION, style = MaterialTheme.typography.bodyMedium)
                         Text("Motto: ${CoapIdentity.MOTTO}", style = MaterialTheme.typography.bodySmall, color = CoapGold)
@@ -307,7 +361,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = { Text("Reset Local Data?") },
-            text = { Text("This will clear your local ATAWHID progress, bookmarks, notes, saved AI history, study planner, reminders, and preferences on this device.") },
+            text = { Text("This will clear your local ATAW-HID progress, bookmarks, notes, saved AI history, study planner, reminders, and preferences on this device.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -317,7 +371,7 @@ fun SettingsScreen(
                 ) { Text("Reset", color = CoapError) }
             },
             dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showResetDialog = false }) { Text(i18n.t("common.cancel")) }
             },
         )
     }
@@ -348,7 +402,7 @@ fun BookmarksScreen(
                 Spacer(Modifier.height(10.dp))
                 Text("No bookmarks yet", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Tap the bookmark icon on any module or ATAWHID stage to save it here.",
+                    "Tap the bookmark icon on any module or ATAW-HID stage to save it here.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -445,7 +499,7 @@ fun SearchScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        OverlayTopBar(title = "Offline Local Search", subtitle = "Searches modules, ATAWHID, Qur’an, Du’a, downloads & notes", onBack = onBack)
+        OverlayTopBar(title = "Offline Local Search", subtitle = "Searches modules, ATAW-HID, Qur’an, Du’a, downloads & notes", onBack = onBack)
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -534,7 +588,7 @@ fun SearchScreen(
                 }
             }
             if (stageHits.isNotEmpty()) {
-                item { Text("ATAWHID Stages", style = MaterialTheme.typography.titleSmall, color = CoapGold) }
+                item { Text("ATAW-HID Stages", style = MaterialTheme.typography.titleSmall, color = CoapGold) }
                 items(stageHits, key = { "sh_${it.number}" }) { stage ->
                     Surface(
                         shape = RoundedCornerShape(14.dp),

@@ -60,6 +60,7 @@ import com.example.data.model.LocalizedStrings
 import com.example.data.model.ModulesCatalog
 import com.example.ui.components.ArabicScriptText
 import com.example.ui.components.CoapAsyncArt
+import com.example.ui.components.CoapOfficialLogoCard
 import com.example.ui.components.NoticeBanner
 import com.example.ui.components.OverlayTopBar
 import com.example.ui.components.PillBadge
@@ -298,6 +299,13 @@ fun ModuleDetailScreen(
                         )
                     }
                 }
+            } else if (mod.id in listOf("organisation", "international", "contact")) {
+                item {
+                    CoapOfficialLogoCard(
+                        logoHeight = 128.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
 
             item {
@@ -350,13 +358,6 @@ fun ModuleDetailScreen(
             if (!mod.noticeBanner.isNullOrBlank()) {
                 item {
                     NoticeBanner(text = mod.noticeBanner, isWarning = mod.isDemoData || mod.id == "humanitarian" || mod.id == "organisation")
-                }
-            }
-
-            // Sample Demo Chart exclusively for COAP GRS module (clearly marked DEMO)
-            if (mod.id == "grs") {
-                item {
-                    GrsDemoChartCard()
                 }
             }
 
@@ -424,7 +425,7 @@ fun ModuleDetailScreen(
                         onClick = onOpenAtawhid,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Explore 7-Stage ATAWHID Programme")
+                        Text("Explore 7-Stage ATAW-HID Programme")
                     }
                 }
             }
@@ -445,55 +446,3 @@ fun ModuleDetailScreen(
     }
 }
 
-@Composable
-private fun GrsDemoChartCard() {
-    val sampleBars = listOf(
-        Triple("Da’wah", 0.72f, CoapTeal),
-        Triple("Classes", 0.88f, CoapEmerald),
-        Triple("Media", 0.54f, CoapGold),
-        Triple("Youth", 0.65f, CoapNavy),
-    )
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, CoapGold.copy(alpha = 0.5f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Illustrative Activity Chart", style = MaterialTheme.typography.titleMedium)
-                PillBadge(text = "DEMO PREVIEW")
-            }
-            Text(
-                text = "Bars below represent layout placeholders only — NOT real COAP activity counts or live metrics.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                sampleBars.forEach { (label, frac, col) ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            modifier = Modifier
-                                .width(34.dp)
-                                .height((90 * frac).dp)
-                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                                .background(col),
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(label, style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-        }
-    }
-}

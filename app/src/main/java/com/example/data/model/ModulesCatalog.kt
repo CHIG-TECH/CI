@@ -112,49 +112,8 @@ object ModulesCatalog {
             ),
         ),
         CoapModule(
-            id = "grs",
-            number = 3,
-            title = "COAP GRS",
-            shortTitle = "GRS Demo",
-            arabicTitle = "نظام التقارير",
-            category = "Governance",
-            isDemoData = true,
-            noticeBanner = "DEMONSTRATION DATA ONLY — This is a preview layout for the COAP Global Da’wah Management & Reporting System. Live accounts, shared reports, and approval workflows require a connected backend server and are not operational here.",
-            description = "Demonstration interface for COAP Global Da’wah Management and Reporting System: activities, education, community, and org structure.",
-            keyHighlights = listOf("Demo Dashboard", "Activity Reports", "Volunteers", "Org Chart"),
-            sections = listOf(
-                ModuleSectionItem(
-                    id = "grs_overview",
-                    title = "Programme Overview (Demo)",
-                    badge = "DEMO",
-                    body = listOf(
-                        "Sample dashboard modules illustrate how coordinators could track: (1) Local Da’wah sessions, (2) New Muslim follow-ups, (3) Educational study circles, and (4) Volunteer hours.",
-                        "No live statistics or real beneficiary counts are shown here to uphold full transparency.",
-                    ),
-                ),
-                ModuleSectionItem(
-                    id = "grs_reports",
-                    title = "Reporting Templates (Preview)",
-                    badge = "DEMO",
-                    body = listOf(
-                        "• Activity Summary Form: Date, location, topic, lead speaker, follow-up notes.",
-                        "• Education Circle Log: Course title, chapter covered, attendance count, learner feedback.",
-                        "• Community Outreach Report: Needs identified, support coordinated, partner acknowledgments.",
-                    ),
-                ),
-                ModuleSectionItem(
-                    id = "grs_structure",
-                    title = "Organisational Workflow Concept",
-                    badge = "DEMO",
-                    body = listOf(
-                        "Planned structure: Founder & Vision Office -> Programme Coordinators -> Department Leads (Da’wah, Education, Media, New Muslim Support, Community, Humanitarian) -> Local Volunteers.",
-                    ),
-                ),
-            ),
-        ),
-        CoapModule(
             id = "timetable",
-            number = 4,
+            number = 3,
             title = "COAP Timetable",
             shortTitle = "Timetable",
             arabicTitle = "الجدول الزمني",
@@ -168,7 +127,7 @@ object ModulesCatalog {
                     title = "Suggested Daily Study Rhythm",
                     body = listOf(
                         "• Fajr Morning: 10–15 min Qur’an reading & remembrance",
-                        "• Midday Break: 10 min ATAWHID lesson review",
+                        "• Midday Break: 10 min ATAW-HID lesson review",
                         "• Asr / Late Afternoon: Family Islamic story or youth mentoring",
                         "• Maghrib / Isha: Reflection, notes & evening du‘a",
                     ),
@@ -197,7 +156,7 @@ object ModulesCatalog {
         ),
         CoapModule(
             id = "media",
-            number = 5,
+            number = 4,
             title = "COAP Media",
             shortTitle = "Media",
             arabicTitle = "الإعلام",
@@ -234,7 +193,7 @@ object ModulesCatalog {
                     title = "Planned Media Categories",
                     body = listOf(
                         "• Short Daily Reminders (Audio & Video)",
-                        "• ATAWHID Teaching Series",
+                        "• ATAW-HID Teaching Series",
                         "• New Muslim Welcome Lessons",
                         "• Chichewa & English Da’wah Briefings",
                         "• Community Reflections & Articles",
@@ -244,7 +203,7 @@ object ModulesCatalog {
         ),
         CoapModule(
             id = "rec_studio",
-            number = 6,
+            number = 5,
             title = "COAP REC Studio",
             shortTitle = "REC Studio",
             arabicTitle = "استوديو التسجيل",
@@ -282,7 +241,7 @@ object ModulesCatalog {
         ),
         CoapModule(
             id = "education",
-            number = 7,
+            number = 6,
             title = "COAP Education",
             shortTitle = "Education",
             arabicTitle = "التعليم",
@@ -298,7 +257,7 @@ object ModulesCatalog {
                         "• Understanding Allāh and the Shahadah",
                         "• Step-by-step Wudu & Salah Guide (see Tools tab)",
                         "• Core Manners & Daily Du‘as",
-                        "• Interactive ATAWHID Programme (Stages 1–3)",
+                        "• Interactive ATAW-HID Programme (Stages 1–3)",
                     ),
                 ),
                 ModuleSectionItem(
@@ -308,7 +267,7 @@ object ModulesCatalog {
                     body = listOf(
                         "• Deepening Tawheed & Avoiding Misconceptions",
                         "• Reading Qur’an with Reflection & Context",
-                        "• Interactive ATAWHID Programme (Stages 4–6)",
+                        "• Interactive ATAW-HID Programme (Stages 4–6)",
                         "• Foundations of Islamic Family & Community Ethics",
                     ),
                 ),
@@ -317,7 +276,7 @@ object ModulesCatalog {
                     title = "Level 3 — Outreach & Leadership",
                     badge = "GUIDE",
                     body = listOf(
-                        "• ATAWHID Stage 7: Wise & Respectful Da’wah",
+                        "• ATAW-HID Stage 7: Wise & Respectful Da’wah",
                         "• Preparing Verified Study Circles",
                         "• Mentoring New Muslims With Patience",
                         "• Knowing When to Refer Fiqh Matters to Qualified Scholars",
@@ -327,7 +286,7 @@ object ModulesCatalog {
         ),
         CoapModule(
             id = "new_muslim",
-            number = 8,
+            number = 7,
             title = "New Muslim Support",
             shortTitle = "New Muslim",
             arabicTitle = "دعم المسلمين الجدد",
@@ -367,7 +326,7 @@ object ModulesCatalog {
         ),
         CoapModule(
             id = "community",
-            number = 9,
+            number = 8,
             title = "COAP Community",
             shortTitle = "Community",
             arabicTitle = "المجتمع",
@@ -394,7 +353,7 @@ object ModulesCatalog {
         ),
         CoapModule(
             id = "humanitarian",
-            number = 10,
+            number = 9,
             title = "COAP Humanitarian",
             shortTitle = "Humanitarian",
             arabicTitle = "العمل الإنساني",
@@ -424,7 +383,7 @@ object ModulesCatalog {
         ),
         CoapModule(
             id = "organisation",
-            number = 11,
+            number = 10,
             title = "COAP Organisation",
             shortTitle = "Organisation",
             arabicTitle = "المنظمة",
@@ -471,7 +430,7 @@ object ModulesCatalog {
         ),
         CoapModule(
             id = "international",
-            number = 12,
+            number = 11,
             title = "COAP International",
             shortTitle = "International",
             arabicTitle = "التواصل الدولي",
@@ -498,7 +457,7 @@ object ModulesCatalog {
         ),
         CoapModule(
             id = "library",
-            number = 13,
+            number = 12,
             title = "COAP Library",
             shortTitle = "Library",
             arabicTitle = "المكتبة",
@@ -535,7 +494,7 @@ object ModulesCatalog {
         ),
         CoapModule(
             id = "contact",
-            number = 14,
+            number = 13,
             title = "COAP Contact",
             shortTitle = "Contact",
             arabicTitle = "اتصل بنا",

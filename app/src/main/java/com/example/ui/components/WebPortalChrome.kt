@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -62,6 +63,8 @@ import com.example.data.model.CoapIdentity
 import com.example.data.model.LocalizedStrings
 import com.example.data.model.ModulesCatalog
 import com.example.data.model.NetworkStatus
+import com.example.i18n.I18nState
+import com.example.i18n.LocalCoapI18n
 import com.example.ui.navigation.CoapTab
 import com.example.ui.theme.CoapEmerald
 import com.example.ui.theme.CoapGold
@@ -73,6 +76,7 @@ import com.example.ui.theme.CoapNavyDeep
 fun PortalTopHeader(
     strings: LocalizedStrings,
     currentLanguage: AppLanguage,
+    i18nState: I18nState = I18nState(activeCode = currentLanguage.code),
     isDarkTheme: Boolean,
     networkStatus: NetworkStatus,
     showMenuButton: Boolean,
@@ -81,6 +85,7 @@ fun PortalTopHeader(
     onMenuClick: () -> Unit,
     onSelectTab: (CoapTab) -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
+    onSelectLanguageCode: (String) -> Unit = { onSelectLanguage(AppLanguage.fromCode(it)) },
     onToggleTheme: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenDownloads: () -> Unit,
@@ -122,7 +127,7 @@ fun PortalTopHeader(
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CoapBrandEmblem(modifier = Modifier.size(34.dp))
+                    CoapBrandEmblem(modifier = Modifier.size(38.dp))
                     Spacer(Modifier.width(8.dp))
                     Column {
                         Text(
@@ -213,7 +218,7 @@ fun PortalTopHeader(
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
-                                text = currentLanguage.code.uppercase(),
+                                text = i18nState.activeCode.uppercase(),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -223,17 +228,19 @@ fun PortalTopHeader(
                         expanded = langExpanded,
                         onDismissRequest = { langExpanded = false },
                     ) {
-                        AppLanguage.entries.forEach { lang ->
+                        i18nState.languages.forEach { lang ->
+                            val selected = i18nState.activeCode.equals(lang.code, ignoreCase = true)
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = "${lang.nativeName} (${lang.displayName})",
-                                        fontWeight = if (lang == currentLanguage) FontWeight.Bold else FontWeight.Normal,
+                                        text = if (lang.isRtl) "${lang.nativeName} (${lang.displayName}) · RTL"
+                                        else "${lang.nativeName} (${lang.displayName})",
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                     )
                                 },
                                 onClick = {
                                     langExpanded = false
-                                    onSelectLanguage(lang)
+                                    onSelectLanguageCode(lang.code)
                                 },
                             )
                         }
@@ -319,9 +326,15 @@ fun PortalSidebarContent(
     onOpenDuaQuran: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAdminPanel: () -> Unit = {},
+    onOpenHadith: () -> Unit = {},
+    onOpenEvents: () -> Unit = {},
+    onOpenCommunity: (Int) -> Unit = {},
+    onOpenPrivacyTerms: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val scroll = rememberScrollState()
+    val i18n = LocalCoapI18n.current
 
     Column(
         modifier = modifier
@@ -338,7 +351,7 @@ fun PortalSidebarContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            CoapBrandEmblem(modifier = Modifier.size(42.dp))
+            CoapBrandEmblem(modifier = Modifier.size(46.dp))
             Column {
                 Text(
                     text = "COAP PORTAL",
@@ -368,9 +381,14 @@ fun PortalSidebarContent(
         SidebarItem(strings.navTools, Icons.Rounded.Build, selectedTab == CoapTab.TOOLS) { onSelectTab(CoapTab.TOOLS) }
         SidebarItem(strings.downloadCentreTitle, Icons.Rounded.Download, false, onOpenDownloads)
         SidebarItem(strings.duaQuranTitle, Icons.Rounded.MenuBook, false, onOpenDuaQuran)
+        SidebarItem(i18n.t("nav.hadith"), Icons.Rounded.MenuBook, false, onOpenHadith)
+        SidebarItem(i18n.t("nav.events"), Icons.Rounded.Star, false, onOpenEvents)
+        SidebarItem(i18n.t("nav.new_muslim"), Icons.Rounded.Shield, false) { onOpenCommunity(0) }
+        SidebarItem(i18n.t("nav.community"), Icons.Rounded.Home, false) { onOpenCommunity(1) }
+        SidebarItem(i18n.t("nav.library"), Icons.Rounded.GridView, false) { onOpenCommunity(2) }
 
         Spacer(Modifier.height(14.dp))
-        SidebarSectionLabel("ATAWHID 7 STAGES")
+        SidebarSectionLabel("ATAW-HID 7 STAGES")
         AtawhidCurriculum.stages.forEach { stage ->
             Row(
                 modifier = Modifier
@@ -405,7 +423,7 @@ fun PortalSidebarContent(
         }
 
         Spacer(Modifier.height(14.dp))
-        SidebarSectionLabel("ALL 14 MODULES")
+        SidebarSectionLabel("ALL 13 MODULES")
         ModulesCatalog.modules.forEach { mod ->
             Row(
                 modifier = Modifier
@@ -444,6 +462,8 @@ fun PortalSidebarContent(
 
         SidebarItem("${strings.bookmarksTitle} ($bookmarkCount)", Icons.Rounded.Bookmark, false, onOpenBookmarks)
         SidebarItem(strings.settingsTitle, Icons.Rounded.Settings, false, onOpenSettings)
+        SidebarItem(i18n.t("nav.privacy_terms"), Icons.Rounded.Shield, false, onOpenPrivacyTerms)
+        SidebarItem(i18n.t("nav.login"), Icons.Rounded.Shield, false, onOpenAdminPanel)
 
         Spacer(Modifier.height(14.dp))
         Surface(

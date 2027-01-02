@@ -70,12 +70,12 @@ object ToolsCatalog {
     )
 
     val generalQuiz: List<QuizQuestion> = listOf(
-        QuizQuestion("gq1", "What does the acronym ATAWHID stand for?", listOf(
+        QuizQuestion("gq1", "What does the acronym ATAW-HID stand for?", listOf(
             "Allāh, Tawheed, Ayat, Wahy, Hidayah, Itiba’a, Dawa’ah",
             "Adhan, Tafsir, Aql, Wudu, Hajj, Iman, Dua",
             "Arabic, Truth, Angels, World, History, Islam, Dhikr",
             "None of the above"
-        ), 0, "ATAWHID is COAP’s 7-stage structured learning framework."),
+        ), 0, "ATAW-HID is COAP’s 7-stage structured learning framework."),
         QuizQuestion("gq2", "Where are COAP’s headquarters located?", listOf(
             "Zomba, Malawi", "Cairo, Egypt", "Kuala Lumpur, Malaysia", "London, UK"
         ), 0, "COAP was founded by Ibrahim Muhammad Chigono in 2023 in Zomba, Malawi."),

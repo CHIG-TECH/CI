@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -314,15 +315,48 @@ fun CoapBrandEmblem(modifier: Modifier = Modifier) {
         modifier = modifier
             .size(38.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(CoapNavy)
-            .border(1.dp, CoapGold.copy(alpha = 0.6f), RoundedCornerShape(10.dp)),
+            .background(Color.White)
+            .border(1.dp, CoapGold.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+            .padding(2.dp),
         contentAlignment = Alignment.Center,
     ) {
         CoapAsyncArt(
-            resId = com.example.R.drawable.coap_icon_fg,
-            contentDescription = "COAP official emblem",
-            modifier = Modifier.size(34.dp),
+            resId = com.example.R.drawable.coap_logo_official,
+            contentDescription = "COAP DA’AWATUL-RUSUL official logo",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize(),
         )
+    }
+}
+
+@Composable
+fun CoapOfficialLogoCard(
+    modifier: Modifier = Modifier,
+    logoHeight: androidx.compose.ui.unit.Dp = 112.dp,
+) {
+    val isLightSurface = MaterialTheme.colorScheme.background.let {
+        (0.299f * it.red + 0.587f * it.green + 0.114f * it.blue) > 0.5f
+    }
+    Surface(
+        modifier = modifier,
+        color = if (isLightSurface) MaterialTheme.colorScheme.surface else Color.White,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, CoapGold.copy(alpha = 0.45f)),
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            CoapAsyncArt(
+                resId = com.example.R.drawable.coap_logo_official,
+                contentDescription = "COAP DA’AWATUL-RUSUL official logo — Reviving and Sharing The Truth",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .height(logoHeight)
+                    .fillMaxWidth(),
+            )
+        }
     }
 }
 
