@@ -98,10 +98,15 @@ import com.example.ui.screens.ToolsScreen
 import com.example.ui.screens.admin.AdminControlPanelScreen
 import com.example.ui.theme.CoapNavyDeep
 import com.example.ui.theme.CoapTheme
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import com.example.ui.components.AppUpdateDialog
 import com.example.ui.viewmodel.AdminViewModel
+import com.example.ui.viewmodel.AppUpdateViewModel
 import com.example.ui.viewmodel.CoapAiViewModel
 import com.example.ui.viewmodel.CoapMainViewModel
 import com.example.ui.viewmodel.LanguageLearningViewModel
+import com.example.update.AppUpdateRepository
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -113,8 +118,10 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
 
+        val openUpdateFromNotification = intent?.getBooleanExtra("open_update_dialog", false) == true
+
         setContent {
-            CoapSuperAppRoot()
+            CoapSuperAppRoot(openUpdateOnLaunch = openUpdateFromNotification)
         }
     }
 }
@@ -128,7 +135,7 @@ private data class NavItem(
 )
 
 @Composable
-private fun CoapSuperAppRoot() {
+private fun CoapSuperAppRoot(openUpdateOnLaunch: Boolean = false) {
     val context = LocalContext.current
     val appContext = context.applicationContext
 
@@ -163,6 +170,15 @@ private fun CoapSuperAppRoot() {
     val languageLearningViewModel: LanguageLearningViewModel = viewModel(
         factory = LanguageLearningViewModel.Factory(appContext, db.coapDao(), networkMonitor)
     )
+    val updatePreferences = remember(appContext) { LocalPreferences(appContext) }
+    val appUpdateViewModel: AppUpdateViewModel = viewModel(
+        factory = AppUpdateViewModel.Factory(
+            appContext = appContext,
+            repository = AppUpdateRepository(appContext),
+            preferences = updatePreferences,
+            connectivityProvider = networkMonitor,
+        )
+    )
 
     val prefs by mainViewModel.preferences.collectAsStateWithLifecycle()
     val adminSession by adminViewModel.session.collectAsStateWithLifecycle()
@@ -191,9 +207,29 @@ private fun CoapSuperAppRoot() {
     val selectedTab by mainViewModel.selectedTab.collectAsStateWithLifecycle()
     val overlayStack by mainViewModel.overlayStack.collectAsStateWithLifecycle()
     val aiState by aiViewModel.state.collectAsStateWithLifecycle()
+    val updateUiState by appUpdateViewModel.uiState.collectAsStateWithLifecycle()
+    val showUpdateDialog by appUpdateViewModel.showUpdateDialog.collectAsStateWithLifecycle()
+    val updateLastCheckedAt by appUpdateViewModel.lastCheckedAt.collectAsStateWithLifecycle()
+    val updateCachedManifest by appUpdateViewModel.cachedManifest.collectAsStateWithLifecycle()
+    val updatePolicy by appUpdateViewModel.policy.collectAsStateWithLifecycle()
 
     LaunchedEffect(prefs.language) {
         aiViewModel.setLanguage(prefs.language)
+    }
+    LaunchedEffect(adminSettings) {
+        appUpdateViewModel.updatePolicyFromSettings(adminSettings)
+    }
+    LaunchedEffect(Unit) {
+        appUpdateViewModel.maybeCheckOnStartup()
+        if (openUpdateOnLaunch) {
+            appUpdateViewModel.openUpdateDialog()
+        }
+    }
+    LaunchedEffect(networkStatus.isOnline) {
+        appUpdateViewModel.onConnectivityChanged(networkStatus.isOnline)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        appUpdateViewModel.recheckInstallPermission()
     }
 
     val downloadedCount = remember(downloads) { downloads.count { it.status == DownloadStatus.COMPLETED } }
@@ -414,6 +450,12 @@ private fun CoapSuperAppRoot() {
                                                     onSyncNow = { mainViewModel.triggerSyncNow() },
                                                     onOpenAdminPanel = { mainViewModel.openOverlay(CoapOverlayScreen.AdminPanel) },
                                                     onOpenPrivacyTerms = { mainViewModel.openOverlay(CoapOverlayScreen.PrivacyTerms) },
+                                                    installedVersion = appUpdateViewModel.installedVersion,
+                                                    updateUiState = updateUiState,
+                                                    updateLastCheckedAt = updateLastCheckedAt,
+                                                    onCheckUpdatesNow = { appUpdateViewModel.checkForUpdates(manual = true) },
+                                                    onOpenUpdateDetails = { appUpdateViewModel.openUpdateDialog() },
+                                                    onClearCachedApk = { appUpdateViewModel.clearCachedInstaller() },
                                                     onResetData = { mainViewModel.resetAllData() },
                                                 )
                                             }
@@ -597,6 +639,8 @@ private fun CoapSuperAppRoot() {
                                                     recoveryCode = adminRecoveryCode,
                                                     exportedBackupJson = adminExportedJson,
                                                     i18nState = i18nState,
+                                                    installedVersion = appUpdateViewModel.installedVersion,
+                                                    onCheckUpdatesNow = { appUpdateViewModel.checkForUpdates(manual = true) },
                                                     onBack = { mainViewModel.popOverlay() },
                                                     onOpenAtawhid = {
                                                         mainViewModel.popOverlay()
@@ -659,6 +703,10 @@ private fun CoapSuperAppRoot() {
                                                     onUpdateDashboardPrefs = { v, h, p, e ->
                                                         mainViewModel.setDashboardWidgetVisibility(v, h, p, e)
                                                     },
+                                                    updateUiState = updateUiState,
+                                                    updatePolicy = updatePolicy,
+                                                    installedVersion = appUpdateViewModel.installedVersion,
+                                                    onOpenUpdateDialog = { appUpdateViewModel.openUpdateDialog() },
                                                 )
 
                                                 CoapTab.ATAWHID -> AtawhidScreen(
@@ -800,6 +848,22 @@ private fun CoapSuperAppRoot() {
                 darkTheme = darkTheme,
                 onDismiss = { showOpeningSplash = false },
             )
+
+            if (showUpdateDialog) {
+                AppUpdateDialog(
+                    uiState = updateUiState,
+                    installedVersion = appUpdateViewModel.installedVersion,
+                    policy = updatePolicy,
+                    cachedManifest = updateCachedManifest,
+                    onCheckNow = { appUpdateViewModel.checkForUpdates(manual = true) },
+                    onDownload = { manifest -> appUpdateViewModel.downloadUpdate(manifest) },
+                    onCancelDownload = { appUpdateViewModel.cancelDownload() },
+                    onInstallOrRequestPermission = { appUpdateViewModel.launchInstallerOrRequestPermission(context) },
+                    onRecheckPermission = { appUpdateViewModel.recheckInstallPermission() },
+                    onDismissOptional = { versionCode -> appUpdateViewModel.dismissOptionalBanner(versionCode) },
+                    onClose = { appUpdateViewModel.dismissUpdateDialog() },
+                )
+            }
         }
     }
     }

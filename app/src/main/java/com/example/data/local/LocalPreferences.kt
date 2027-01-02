@@ -23,6 +23,14 @@ data class OfflineSyncPrefs(
     val starterPacksInitialized: Boolean = false,
 )
 
+data class UpdateCachePrefs(
+    val lastCheckedAt: Long = 0L,
+    val cachedManifestJson: String = "",
+    val dismissedVersionCode: Long = 0L,
+    val downloadedApkPath: String = "",
+    val downloadedVersionCode: Long = 0L,
+)
+
 class LocalPreferences(private val context: Context) {
     private object Keys {
         val LANGUAGE = stringPreferencesKey("language")
@@ -47,6 +55,12 @@ class LocalPreferences(private val context: Context) {
         val PRAYER_CALC_METHOD = stringPreferencesKey("prayer_calc_method")
         val TIMEZONE_LABEL = stringPreferencesKey("timezone_label")
         val QURAN_READING_THEME = stringPreferencesKey("quran_reading_theme")
+        // App Update Management keys (additive, preserves existing keys)
+        val UPDATE_LAST_CHECKED_AT = longPreferencesKey("update_last_checked_at")
+        val UPDATE_CACHED_MANIFEST = stringPreferencesKey("update_cached_manifest_json")
+        val UPDATE_DISMISSED_VERSION = longPreferencesKey("update_dismissed_version_code")
+        val UPDATE_DOWNLOADED_APK_PATH = stringPreferencesKey("update_downloaded_apk_path")
+        val UPDATE_DOWNLOADED_VERSION = longPreferencesKey("update_downloaded_version_code")
     }
 
     val preferences: Flow<UserPreferencesState> = context.coapDataStore.data.map { prefs ->
@@ -84,6 +98,16 @@ class LocalPreferences(private val context: Context) {
             lastSyncStatus = prefs[Keys.LAST_SYNC_STATUS] ?: "Local-first ready",
             wifiOnlyDownloads = prefs[Keys.WIFI_ONLY_DOWNLOADS] ?: false,
             starterPacksInitialized = prefs[Keys.STARTER_PACKS_INITIALIZED] ?: false,
+        )
+    }
+
+    val updatePrefs: Flow<UpdateCachePrefs> = context.coapDataStore.data.map { prefs ->
+        UpdateCachePrefs(
+            lastCheckedAt = prefs[Keys.UPDATE_LAST_CHECKED_AT] ?: 0L,
+            cachedManifestJson = prefs[Keys.UPDATE_CACHED_MANIFEST].orEmpty(),
+            dismissedVersionCode = prefs[Keys.UPDATE_DISMISSED_VERSION] ?: 0L,
+            downloadedApkPath = prefs[Keys.UPDATE_DOWNLOADED_APK_PATH].orEmpty(),
+            downloadedVersionCode = prefs[Keys.UPDATE_DOWNLOADED_VERSION] ?: 0L,
         )
     }
 
@@ -170,6 +194,28 @@ class LocalPreferences(private val context: Context) {
 
     suspend fun setQuranReadingTheme(theme: String) {
         context.coapDataStore.edit { it[Keys.QURAN_READING_THEME] = theme }
+    }
+
+    suspend fun saveUpdateManifestCache(json: String, checkedAt: Long) {
+        context.coapDataStore.edit {
+            it[Keys.UPDATE_CACHED_MANIFEST] = json
+            it[Keys.UPDATE_LAST_CHECKED_AT] = checkedAt
+        }
+    }
+
+    suspend fun saveUpdateLastChecked(checkedAt: Long) {
+        context.coapDataStore.edit { it[Keys.UPDATE_LAST_CHECKED_AT] = checkedAt }
+    }
+
+    suspend fun setDismissedUpdateVersionCode(versionCode: Long) {
+        context.coapDataStore.edit { it[Keys.UPDATE_DISMISSED_VERSION] = versionCode }
+    }
+
+    suspend fun saveDownloadedApkMeta(path: String, versionCode: Long) {
+        context.coapDataStore.edit {
+            it[Keys.UPDATE_DOWNLOADED_APK_PATH] = path
+            it[Keys.UPDATE_DOWNLOADED_VERSION] = versionCode
+        }
     }
 
     suspend fun clearAll() {

@@ -89,6 +89,11 @@ import com.example.ui.theme.CoapGoldBright
 import com.example.ui.theme.CoapNavy
 import com.example.ui.theme.CoapNavyDeep
 import com.example.ui.theme.CoapTeal
+import com.example.ui.components.AppUpdateBanner
+import com.example.update.EXPECTED_PACKAGE_ID
+import com.example.update.InstalledAppVersion
+import com.example.update.UpdatePolicyConfig
+import com.example.update.UpdateUiState
 
 @Composable
 fun HomeScreen(
@@ -123,6 +128,10 @@ fun HomeScreen(
     prayerCalcMethod: String = "Local Masjid Timetable (Recommended)",
     timezoneLabel: String = "Africa/Blantyre (CAT, UTC+2)",
     onUpdateDashboardPrefs: (verse: Boolean?, hadith: Boolean?, prayer: Boolean?, events: Boolean?) -> Unit = { _, _, _, _ -> },
+    updateUiState: UpdateUiState = UpdateUiState.Idle,
+    updatePolicy: UpdatePolicyConfig = UpdatePolicyConfig(),
+    installedVersion: InstalledAppVersion = InstalledAppVersion(EXPECTED_PACKAGE_ID, 1L, "1.0.0", ""),
+    onOpenUpdateDialog: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val i18n = com.example.i18n.LocalCoapI18n.current
@@ -184,6 +193,13 @@ fun HomeScreen(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 )
             }
+            AppUpdateBanner(
+                uiState = updateUiState,
+                policy = updatePolicy,
+                installedVersion = installedVersion,
+                onOpenDialog = onOpenUpdateDialog,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            )
             val topAnnouncement = publishedAnnouncements.firstOrNull()
             if (topAnnouncement != null) {
                 Surface(

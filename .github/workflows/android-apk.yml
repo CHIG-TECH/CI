@@ -1,21 +1,50 @@
-name: Build COAP DAWAH APK
+name: COAP DAWAH Build & Release APK
 
 on:
-  workflow_dispatch:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: 'Release notes shown in the in-app updater'
+        required: false
+        default: ''
+      mandatory:
+        description: 'Mark this release as mandatory (true/false)'
+        required: false
+        default: 'false'
+      min_supported_version_code:
+        description: 'Optional minimum supported versionCode'
+        required: false
+        default: ''
+      announcement_title:
+        description: 'Optional update announcement title'
+        required: false
+        default: ''
+      announcement_body:
+        description: 'Optional update announcement message'
+        required: false
+        default: ''
+      publish_release:
+        description: 'Publish GitHub Release (requires signing secrets)'
+        required: false
+        default: 'true'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  EXPECTED_PACKAGE_NAME: com.aistudio.coapdaawah.kzwmra
+  REPO_SLUG: ${{ github.repository }}
+
 jobs:
-  build:
+  build-and-release:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
         with:
@@ -29,17 +58,27 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Create Android debug signing key
+      - name: Compute release version metadata
+        id: ver
         run: |
-          keytool -genkeypair -v \
-            -keystore debug.keystore \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+          BASE_CODE=$(grep '^versionCode=' version.properties | cut -d= -f2 | tr -d '[:space:]')
+          BASE_NAME=$(grep '^versionName=' version.properties | cut -d= -f2 | tr -d '[:space:]')
+          MIN_SUP=$(grep '^minSupportedVersionCode=' version.properties | cut -d= -f2 | tr -d '[:space:]')
+          BASE_CODE=${BASE_CODE:-1}
+          BASE_NAME=${BASE_NAME:-1.0.0}
+          MIN_SUP=${MIN_SUP:-1}
+          if [ -n "${{ inputs.min_supported_version_code }}" ]; then
+            MIN_SUP="${{ inputs.min_supported_version_code }}"
+          fi
+          NEXT_CODE=$((BASE_CODE + GITHUB_RUN_NUMBER))
+          MAJOR_MINOR=$(echo "$BASE_NAME" | awk -F. '{print $1"."$2}')
+          NEXT_NAME="${MAJOR_MINOR}.${GITHUB_RUN_NUMBER}"
+          TAG="v${NEXT_NAME}"
+          echo "version_code=${NEXT_CODE}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${NEXT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "min_supported=${MIN_SUP}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Computed release ${TAG} (versionCode=${NEXT_CODE}, minSupported=${MIN_SUP})"
 
       - name: Verify Firebase configuration
         run: |
@@ -60,18 +99,220 @@ jobs:
           PY
           fi
 
-      - name: Lint
+      - name: Check persistent signing secret availability
+        id: signcheck
+        env:
+          HAS_KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          HAS_SP: ${{ secrets.STORE_PASSWORD != '' }}
+          HAS_KP: ${{ secrets.KEY_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_KS" = "true" ] && [ "$HAS_SP" = "true" ] && [ "$HAS_KP" = "true" ]; then
+            echo "can_release=true" >> "$GITHUB_OUTPUT"
+            echo "Persistent release signing secrets detected."
+          else
+            echo "can_release=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Persistent signing secrets (ANDROID_KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD) are not configured. Running CI lint/tests/debug build ONLY — skipping public GitHub Release to prevent incompatible signatures."
+          fi
+
+      - name: Restore persistent release keystore
+        if: steps.signcheck.outputs.can_release == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
+          test -s my-upload-key.jks
+
+      - name: Ensure debug keystore exists for Gradle verification tasks
+        if: steps.signcheck.outputs.can_release != 'true'
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=COAP CI Check,O=COAP,C=MW"
+          fi
+
+      - name: Run Android Lint
+        env:
+          COAP_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          COAP_VERSION_NAME: ${{ steps.ver.outputs.version_name }}
         run: ./gradlew :app:lintDebug --no-daemon --stacktrace
 
-      - name: Run unit tests
+      - name: Run Unit & Robolectric Tests
+        env:
+          COAP_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          COAP_VERSION_NAME: ${{ steps.ver.outputs.version_name }}
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
-      - name: Build APK
+      - name: Build Debug Verification APK (no signing secrets configured)
+        if: steps.signcheck.outputs.can_release != 'true'
+        env:
+          COAP_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          COAP_VERSION_NAME: ${{ steps.ver.outputs.version_name }}
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload CI Debug Artifact (NOT published as official update)
+        if: steps.signcheck.outputs.can_release != 'true'
+        uses: actions/upload-artifact@v4
         with:
-          name: COAP-DAWAH-APK
+          name: COAP-DAWAH-CI-DEBUG-${{ steps.ver.outputs.version_code }}
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Build Signed Release APK
+        if: steps.signcheck.outputs.can_release == 'true'
+        env:
+          COAP_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          COAP_VERSION_NAME: ${{ steps.ver.outputs.version_name }}
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Verify APK integrity, package ID, signing cert & generate update-manifest.json
+        if: steps.signcheck.outputs.can_release == 'true'
+        id: manifest
+        env:
+          VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          VERSION_NAME: ${{ steps.ver.outputs.version_name }}
+          MIN_SUPPORTED: ${{ steps.ver.outputs.min_supported }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          INPUT_NOTES: ${{ inputs.release_notes }}
+          INPUT_MANDATORY: ${{ inputs.mandatory }}
+          INPUT_ANN_TITLE: ${{ inputs.announcement_title }}
+          INPUT_ANN_BODY: ${{ inputs.announcement_body }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p release-dist
+          SRC_APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          APK_NAME="COAP-DAWAH-${TAG}.apk"
+          cp "$SRC_APK" "release-dist/${APK_NAME}"
+
+          # Compute exact SHA-256 checksum
+          SHA256=$(sha256sum "release-dist/${APK_NAME}" | awk '{print $1}')
+          SIZE_BYTES=$(stat -c%s "release-dist/${APK_NAME}")
+          echo "${SHA256}  ${APK_NAME}" > "release-dist/${APK_NAME}.sha256"
+
+          # Verify APK signature & certificate fingerprint using build-tools apksigner
+          BUILD_TOOLS=$(ls -d "$ANDROID_SDK_ROOT/build-tools/"* 2>/dev/null | sort -V | tail -n 1 || true)
+          CERT_SHA256=""
+          if [ -n "$BUILD_TOOLS" ] && [ -x "$BUILD_TOOLS/apksigner" ]; then
+            SIGNER_OUT=$("$BUILD_TOOLS/apksigner" verify --print-certs "release-dist/${APK_NAME}")
+            echo "$SIGNER_OUT"
+            CERT_SHA256=$(echo "$SIGNER_OUT" | grep -m1 'Signer #1 certificate SHA-256 digest:' | awk '{print $NF}' | tr -d '[:space:]')
+          fi
+
+          # Derive release notes from input or recent commits
+          NOTES="$INPUT_NOTES"
+          if [ -z "$NOTES" ]; then
+            NOTES=$(git log -n 5 --pretty=format:"- %s" || echo "Routine COAP DA'WAH update and improvements.")
+          fi
+
+          # Build central update manifest JSON including up to 10 previous releases
+          export APK_NAME SHA256 SIZE_BYTES CERT_SHA256 NOTES
+          python3 - <<'PY'
+          import json, os, urllib.request, datetime
+
+          repo = os.environ["REPO_SLUG"]
+          tag = os.environ["TAG"]
+          vcode = int(os.environ["VERSION_CODE"])
+          vname = os.environ["VERSION_NAME"]
+          min_sup = int(os.environ["MIN_SUPPORTED"])
+          apk_name = os.environ["APK_NAME"]
+          sha256 = os.environ["SHA256"]
+          size_bytes = int(os.environ["SIZE_BYTES"])
+          cert_sha256 = os.environ.get("CERT_SHA256", "")
+          notes = os.environ.get("NOTES", "").strip()
+          mandatory = os.environ.get("INPUT_MANDATORY", "false").lower() == "true"
+          ann_title = os.environ.get("INPUT_ANN_TITLE", "").strip()
+          ann_body = os.environ.get("INPUT_ANN_BODY", "").strip()
+          now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+          download_url = f"https://github.com/{repo}/releases/download/{tag}/{apk_name}"
+
+          history = []
+          # Preserve previous release history from the currently published manifest if available
+          prev_url = f"https://github.com/{repo}/releases/latest/download/update-manifest.json"
+          try:
+              req = urllib.request.Request(prev_url, headers={"User-Agent": "coap-release-bot"})
+              with urllib.request.urlopen(req, timeout=10) as resp:
+                  prev = json.loads(resp.read().decode("utf-8"))
+                  if prev.get("versionCode") and prev.get("versionCode") < vcode:
+                      history.append({
+                          "versionCode": prev["versionCode"],
+                          "versionName": prev.get("versionName", ""),
+                          "releasedAt": prev.get("releasedAt", ""),
+                          "releaseNotes": prev.get("releaseNotes", ""),
+                          "mandatory": bool(prev.get("mandatory", False)),
+                      })
+                  for item in prev.get("releaseHistory", []):
+                      if isinstance(item, dict) and item.get("versionCode", 0) < vcode:
+                          if not any(h["versionCode"] == item.get("versionCode") for h in history):
+                              history.append(item)
+          except Exception as exc:
+              print(f"No prior manifest merged ({exc}); starting fresh history.")
+
+          history = sorted(history, key=lambda x: x.get("versionCode", 0), reverse=True)[:10]
+
+          manifest = {
+              "schema": "coap-update-manifest-v1",
+              "packageName": os.environ["EXPECTED_PACKAGE_NAME"],
+              "versionCode": vcode,
+              "versionName": vname,
+              "minSupportedVersionCode": min_sup,
+              "minSdk": 24,
+              "mandatory": mandatory,
+              "apkUrl": download_url,
+              "sha256": sha256,
+              "apkSizeBytes": size_bytes,
+              "signingCertSha256": cert_sha256,
+              "releasedAt": now_iso,
+              "releaseTag": tag,
+              "releaseNotes": notes,
+              "announcementTitle": ann_title,
+              "announcementBody": ann_body,
+              "releaseHistory": history,
+          }
+          with open("release-dist/update-manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+          print(json.dumps(manifest, indent=2))
+          PY
+
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload signed release artifact
+        if: steps.signcheck.outputs.can_release == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: COAP-DAWAH-RELEASE-${{ steps.ver.outputs.tag }}
+          path: release-dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish versioned GitHub Release & update endpoint
+        if: steps.signcheck.outputs.can_release == 'true' && (github.event_name == 'push' || inputs.publish_release != 'false')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: "COAP DA’WAH ${{ steps.ver.outputs.tag }}"
+          body: |
+            Official signed release **${{ steps.ver.outputs.tag }}** (`versionCode: ${{ steps.ver.outputs.version_code }}`)
+
+            Install directly from inside the COAP DA’WAH app (**Settings → App Updates**) to verify SHA-256 checksum and signing compatibility automatically while preserving all user data and offline downloads.
+          draft: false
+          prerelease: false
+          make_latest: "true"
+          files: |
+            release-dist/${{ steps.manifest.outputs.apk_name }}
+            release-dist/${{ steps.manifest.outputs.apk_name }}.sha256
+            release-dist/update-manifest.json
+
+      - name: Remove temporary keystore from runner
+        if: always()
+        run: rm -f my-upload-key.jks

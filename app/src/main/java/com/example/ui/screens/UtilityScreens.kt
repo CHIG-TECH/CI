@@ -74,8 +74,12 @@ import com.example.ui.components.CoapOfficialLogoCard
 import com.example.ui.components.NoticeBanner
 import com.example.ui.components.OverlayTopBar
 import com.example.ui.components.PillBadge
+import com.example.ui.components.SettingsAppUpdatesCard
 import com.example.ui.theme.CoapError
 import com.example.ui.theme.CoapGold
+import com.example.update.EXPECTED_PACKAGE_ID
+import com.example.update.InstalledAppVersion
+import com.example.update.UpdateUiState
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -100,6 +104,12 @@ fun SettingsScreen(
     onSyncNow: () -> Unit,
     onOpenAdminPanel: () -> Unit = {},
     onOpenPrivacyTerms: () -> Unit = {},
+    installedVersion: InstalledAppVersion = InstalledAppVersion(EXPECTED_PACKAGE_ID, 1L, "1.0.0", ""),
+    updateUiState: UpdateUiState = UpdateUiState.Idle,
+    updateLastCheckedAt: Long = 0L,
+    onCheckUpdatesNow: () -> Unit = {},
+    onOpenUpdateDetails: () -> Unit = {},
+    onClearCachedApk: () -> Unit = {},
     onResetData: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -235,6 +245,17 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+
+            item {
+                SettingsAppUpdatesCard(
+                    installedVersion = installedVersion,
+                    uiState = updateUiState,
+                    lastCheckedAt = updateLastCheckedAt,
+                    onCheckNow = onCheckUpdatesNow,
+                    onOpenDialog = onOpenUpdateDetails,
+                    onClearInstaller = onClearCachedApk,
+                )
             }
 
             item {

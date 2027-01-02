@@ -158,7 +158,7 @@ fun AdminDashboardTab(
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("System Health & Learner Activity", style = MaterialTheme.typography.titleMedium)
-                    Text("Database Schema: Room v3 (non-destructive migrations 1→2→3)", style = MaterialTheme.typography.bodySmall)
+                    Text("Database Schema: Room v4 (non-destructive migrations 1→2→3→4)", style = MaterialTheme.typography.bodySmall)
                     Text(
                         "Connectivity: ${if (networkStatus.isOnline) "Online (${networkStatus.transportLabel})" else "Offline — Local-First Mode"}",
                         style = MaterialTheme.typography.bodySmall,

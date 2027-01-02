@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -78,6 +79,8 @@ import com.example.ui.theme.CoapGold
 import com.example.ui.theme.CoapNavyDeep
 import com.example.ui.viewmodel.AdminFeedback
 import com.example.ui.viewmodel.AdminViewModel
+import com.example.update.EXPECTED_PACKAGE_ID
+import com.example.update.InstalledAppVersion
 
 private enum class AdminSection(val labelKey: String, val icon: ImageVector, val tag: String) {
     ACCOUNT("nav.my_account", Icons.Rounded.Person, "admin_tab_account"),
@@ -85,6 +88,7 @@ private enum class AdminSection(val labelKey: String, val icon: ImageVector, val
     CONTENT("admin.content", Icons.Rounded.Article, "admin_tab_content"),
     USERS("admin.users", Icons.Rounded.Group, "admin_tab_users"),
     LANGUAGES("admin.languages", Icons.Rounded.Language, "admin_tab_languages"),
+    UPDATES("admin.updates", Icons.Rounded.SystemUpdate, "admin_tab_updates"),
     SETTINGS("admin.settings", Icons.Rounded.Settings, "admin_tab_settings"),
     AUDIT("admin.audit", Icons.Rounded.History, "admin_tab_audit"),
 }
@@ -99,6 +103,7 @@ private fun allowedSectionsForRole(role: AdminRole): List<AdminSection> = when (
         AdminSection.CONTENT,
         AdminSection.USERS,
         AdminSection.LANGUAGES,
+        AdminSection.UPDATES,
         AdminSection.SETTINGS,
         AdminSection.AUDIT,
         AdminSection.ACCOUNT,
@@ -130,6 +135,8 @@ fun AdminControlPanelScreen(
     recoveryCode: String?,
     exportedBackupJson: String?,
     i18nState: I18nState = I18nState(),
+    installedVersion: InstalledAppVersion = InstalledAppVersion(EXPECTED_PACKAGE_ID, 1L, "1.0.0", ""),
+    onCheckUpdatesNow: () -> Unit = {},
     onBack: () -> Unit,
     onOpenAtawhid: () -> Unit = onBack,
     onOpenDownloads: () -> Unit = onBack,
@@ -416,6 +423,14 @@ fun AdminControlPanelScreen(
                                 onSaveProviderConfig = { adminViewModel.saveTranslationProviderConfig(it) },
                             )
                         }
+
+                        AdminSection.UPDATES -> AdminUpdatesTab(
+                            settings = settings,
+                            installedVersion = installedVersion,
+                            canManage = RolePermissions.hasPermission(session.role, AdminPermission.MANAGE_SETTINGS),
+                            onUpdateSetting = { setting, value -> adminViewModel.updateSetting(setting, value) },
+                            onCheckUpdatesNow = onCheckUpdatesNow,
+                        )
 
                         AdminSection.SETTINGS -> AdminSettingsSyncTab(
                             settings = settings,

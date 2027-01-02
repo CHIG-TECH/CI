@@ -2542,7 +2542,96 @@
       ]),
     ]);
 
-    return el("div", { style: "display:flex; flex-direction:column; gap:16px;" }, [settingsCard, backupCard]);
+    const updateEndpointIn = el("input", {
+      type: "url",
+      placeholder: "https://github.com/CHIG-TECH/CI/releases/latest/download/update-manifest.json",
+      value: getSettingVal("update.endpoint_url", "https://github.com/CHIG-TECH/CI/releases/latest/download/update-manifest.json"),
+    });
+    const updateMinVerIn = el("input", {
+      type: "number",
+      min: "1",
+      step: "1",
+      value: getSettingVal("update.mandatory_min_version", "1"),
+    });
+    const updateIntervalIn = el("input", {
+      type: "number",
+      min: "1",
+      max: "168",
+      value: getSettingVal("update.check_interval_hours", "12"),
+    });
+    const updateAnnTitleIn = el("input", {
+      type: "text",
+      placeholder: "Optional update banner title",
+      value: getSettingVal("update.announcement_title", ""),
+    });
+    const updateAnnBodyIn = el("textarea", {
+      rows: "2",
+      placeholder: "Optional message shown to Android users regarding releases",
+      value: getSettingVal("update.announcement_body", ""),
+    });
+    const updateEnabledCheck = el("input", {
+      type: "checkbox",
+      checked: getSettingVal("update.enabled", "true") !== "false",
+    });
+    const updateForceCheck = el("input", {
+      type: "checkbox",
+      checked: getSettingVal("update.force_mandatory", "false") === "true",
+    });
+    const updateWifiCheck = el("input", {
+      type: "checkbox",
+      checked: getSettingVal("update.wifi_only", "false") === "true",
+    });
+
+    const updatesCard = el("div", { className: "card" }, [
+      el("h3", { text: "Android App Updates & Release Policy" }),
+      el("p", {
+        className: "muted",
+        text: "Controls the in-app updater across Android devices using the same coap-ecosystem-bundle-v1 settings. Signing keys are strictly managed via GitHub Actions Secrets — never stored here.",
+      }),
+      el("label", { style: "display:flex; gap:8px; align-items:center; margin:6px 0;" }, [
+        updateEnabledCheck,
+        el("span", { text: "Enable automatic update checks (offline usage is never blocked)" }),
+      ]),
+      el("label", { style: "display:flex; gap:8px; align-items:center; margin:6px 0;" }, [
+        updateForceCheck,
+        el("span", { text: "Force mandatory update prompt when a newer compatible APK exists" }),
+      ]),
+      el("label", { style: "display:flex; gap:8px; align-items:center; margin:6px 0;" }, [
+        updateWifiCheck,
+        el("span", { text: "Restrict periodic background checks to Wi-Fi" }),
+      ]),
+      el("div", { className: "field" }, [el("label", { text: "Central Update Manifest URL (HTTPS)" }), updateEndpointIn]),
+      el("div", { className: "field" }, [el("label", { text: "Minimum Mandatory versionCode" }), updateMinVerIn]),
+      el("div", { className: "field" }, [el("label", { text: "Periodic Check Interval (Hours, 1–168)" }), updateIntervalIn]),
+      el("div", { className: "field" }, [el("label", { text: "Update Announcement Title" }), updateAnnTitleIn]),
+      el("div", { className: "field" }, [el("label", { text: "Update Announcement Message" }), updateAnnBodyIn]),
+      hasPermission(session.role, "MANAGE_SETTINGS") ? el("button", {
+        className: "btn primary",
+        type: "button",
+        text: "Save App Update Policy",
+        onClick: () => {
+          const url = updateEndpointIn.value.trim();
+          if (url && !/^https:\/\//i.test(url)) {
+            return toast("Update endpoint must start with https://", true);
+          }
+          const minVer = Math.max(1, parseInt(updateMinVerIn.value || "1", 10) || 1);
+          const interval = Math.min(168, Math.max(1, parseInt(updateIntervalIn.value || "12", 10) || 12));
+          upsertSettingRaw("update.enabled", updateEnabledCheck.checked ? "true" : "false", "Updates", "Enable Automatic App Update Checks", "Checks official HTTPS release endpoint when online.");
+          upsertSettingRaw("update.endpoint_url", url, "Updates", "Central Update Manifest URL (HTTPS)", "Official HTTPS update-manifest.json URL.");
+          upsertSettingRaw("update.force_mandatory", updateForceCheck.checked ? "true" : "false", "Updates", "Force Mandatory Update Prompt", "Disables optional dismissal.");
+          upsertSettingRaw("update.wifi_only", updateWifiCheck.checked ? "true" : "false", "Updates", "Wi-Fi Only Periodic Update Checks", "Restrict background checks to Wi-Fi.");
+          upsertSettingRaw("update.mandatory_min_version", String(minVer), "Updates", "Minimum Mandatory versionCode", "Installed apps below this code must update.");
+          upsertSettingRaw("update.check_interval_hours", String(interval), "Updates", "Periodic Update Check Interval (Hours)", "Background check frequency.");
+          upsertSettingRaw("update.announcement_title", sanitizeText(updateAnnTitleIn.value, 120), "Updates", "Update Announcement Title", "Headline on update notices.");
+          upsertSettingRaw("update.announcement_body", sanitizeText(updateAnnBodyIn.value, 500), "Updates", "Update Announcement Message", "Message on update notices.");
+          logAudit(session.email, session.role, "UPDATE", "app_update_policy", `min=${minVer}`, `Updated Android update policy (mandatory=${updateForceCheck.checked}, interval=${interval}h).`);
+          toast("Saved Android app update policy.");
+          render();
+        },
+      }) : el("p", { className: "muted", text: "Read-only: Administrator permissions required to edit update policy." }),
+    ]);
+
+    return el("div", { style: "display:flex; flex-direction:column; gap:16px;" }, [settingsCard, updatesCard, backupCard]);
   }
 
   function updateSettingValue(key, rawValue) {

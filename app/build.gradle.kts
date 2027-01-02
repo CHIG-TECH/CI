@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
@@ -16,8 +17,18 @@ android {
     applicationId = "com.aistudio.coapdaawah.kzwmra"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    val versionProps = Properties().apply {
+      val file = rootProject.file("version.properties")
+      if (file.exists()) file.inputStream().use { load(it) }
+    }
+    versionCode = (project.findProperty("coapVersionCode") as String?)?.toIntOrNull()
+      ?: System.getenv("COAP_VERSION_CODE")?.toIntOrNull()
+      ?: versionProps.getProperty("versionCode")?.toIntOrNull()
+      ?: 1
+    versionName = (project.findProperty("coapVersionName") as String?)?.takeIf { it.isNotBlank() }
+      ?: System.getenv("COAP_VERSION_NAME")?.takeIf { it.isNotBlank() }
+      ?: versionProps.getProperty("versionName")?.takeIf { it.isNotBlank() }
+      ?: "1.0.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

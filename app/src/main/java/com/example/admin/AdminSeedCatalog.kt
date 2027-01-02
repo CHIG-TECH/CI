@@ -8,6 +8,8 @@ import com.example.data.model.CoapIdentity
 import com.example.data.model.ContentDomain
 import com.example.data.model.PublishStatus
 import com.example.data.model.StarterContentCatalog
+import com.example.update.DEFAULT_UPDATE_ENDPOINT
+import com.example.update.UpdatePolicyConfig
 
 /**
  * Seeds ONLY genuine verified COAP catalog content and real organization settings.
@@ -93,6 +95,78 @@ object AdminSeedCatalog {
             category = "Backup",
             label = "Last Backup Export Timestamp",
             description = "Unix epoch milliseconds of the most recent JSON backup export.",
+            updatedBy = "system",
+        ),
+        AdminSettingEntity(
+            key = UpdatePolicyConfig.KEY_ENABLED,
+            value = "true",
+            category = "Updates",
+            label = "Enable Automatic App Update Checks",
+            description = "Checks the official HTTPS release endpoint when online without blocking offline usage.",
+            updatedBy = "system",
+        ),
+        AdminSettingEntity(
+            key = UpdatePolicyConfig.KEY_ENDPOINT_URL,
+            value = DEFAULT_UPDATE_ENDPOINT,
+            category = "Updates",
+            label = "Central Update Manifest URL (HTTPS)",
+            description = "Official HTTPS update-manifest.json URL published by GitHub Actions releases.",
+            updatedBy = "system",
+        ),
+        AdminSettingEntity(
+            key = UpdatePolicyConfig.KEY_AUTO_CHECK,
+            value = "true",
+            category = "Updates",
+            label = "Check for Updates on Startup",
+            description = "Automatically checks for newer releases on launch and when internet reconnects.",
+            updatedBy = "system",
+        ),
+        AdminSettingEntity(
+            key = UpdatePolicyConfig.KEY_INTERVAL_HOURS,
+            value = "12",
+            category = "Updates",
+            label = "Periodic Update Check Interval (Hours)",
+            description = "Frequency of background WorkManager update checks when connected (1–168).",
+            updatedBy = "system",
+        ),
+        AdminSettingEntity(
+            key = UpdatePolicyConfig.KEY_WIFI_ONLY,
+            value = "false",
+            category = "Updates",
+            label = "Wi-Fi Only Periodic Update Checks",
+            description = "Restrict background update checks to unmetered Wi-Fi connections.",
+            updatedBy = "system",
+        ),
+        AdminSettingEntity(
+            key = UpdatePolicyConfig.KEY_FORCE_MANDATORY,
+            value = "false",
+            category = "Updates",
+            label = "Force Mandatory Update Prompt",
+            description = "Require users to keep the update dialog visible until a newer release is installed.",
+            updatedBy = "system",
+        ),
+        AdminSettingEntity(
+            key = UpdatePolicyConfig.KEY_MANDATORY_MIN_VERSION,
+            value = "1",
+            category = "Updates",
+            label = "Minimum Mandatory versionCode",
+            description = "Any installed app below this versionCode treats available updates as mandatory.",
+            updatedBy = "system",
+        ),
+        AdminSettingEntity(
+            key = UpdatePolicyConfig.KEY_ANNOUNCEMENT_TITLE,
+            value = "",
+            category = "Updates",
+            label = "Update Announcement Title",
+            description = "Optional administrator headline shown alongside app update notices.",
+            updatedBy = "system",
+        ),
+        AdminSettingEntity(
+            key = UpdatePolicyConfig.KEY_ANNOUNCEMENT_BODY,
+            value = "",
+            category = "Updates",
+            label = "Update Announcement Message",
+            description = "Optional administrator note informing users about an upcoming or published release.",
             updatedBy = "system",
         ),
     )
