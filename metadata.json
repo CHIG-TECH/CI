@@ -1,6 +1,6 @@
 {
   "name": "COAP",
-  "description": "Official COAP (Calling Of All Prophets — Da’awatul-Rusul) Super App featuring the interactive 7-stage ATAWHID educational programme, COAP AI Islamic Learning Assistant, 14 modules, and Islamic learning tools.",
+  "description": "Official COAP (Calling Of All Prophets — Da’awatul-Rusul) Super App featuring the interactive 7-stage ATAW-HID educational programme, COAP AI Islamic Learning Assistant, 13 modules, 114-Surah Qur’an & Hadith centres, and 10-language support.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
