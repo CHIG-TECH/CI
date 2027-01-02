@@ -84,6 +84,7 @@ import com.example.ui.theme.CoapNavy
 import com.example.ui.theme.CoapNavyDeep
 import com.example.ui.theme.CoapTeal
 import com.example.ui.viewmodel.AiChatUiStatus
+import com.example.ui.viewmodel.AiErrorKind
 import com.example.ui.viewmodel.CoapAiState
 
 @Composable
@@ -93,6 +94,7 @@ fun AiAssistantScreen(
     isOnline: Boolean,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSendPrompt: (String) -> Unit,
+    onRetry: () -> Unit,
     onClearChat: () -> Unit,
     onDismissError: () -> Unit,
     onOpenAtawhid: () -> Unit,
@@ -470,33 +472,78 @@ fun AiAssistantScreen(
         // Transparent Error Banner (no fake responses)
         if (aiState.status is AiChatUiStatus.Error) {
             val err = aiState.status
+            val errorTitle = when (err.kind) {
+                AiErrorKind.OFFLINE -> strings.aiOfflineTitle
+                AiErrorKind.FIREBASE_NOT_INITIALIZED -> "COAP AI Not Configured"
+                AiErrorKind.APP_CHECK -> "Cloud Verification Required"
+                AiErrorKind.TIMEOUT -> "Request Timed Out"
+                AiErrorKind.QUOTA -> "Service Temporarily Busy"
+                AiErrorKind.EMPTY_RESPONSE -> "Empty Response"
+                AiErrorKind.GENERIC -> "COAP AI Unavailable"
+            }
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .testTag("ai_error_card"),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                 shape = RoundedCornerShape(14.dp),
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(
                             imageVector = Icons.Rounded.WarningAmber,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier
+                                .padding(top = 2.dp)
+                                .size(18.dp),
                         )
-                        Text(
-                            text = err.message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        Column(
                             modifier = Modifier.weight(1f),
-                        )
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = errorTitle,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                            Text(
+                                text = err.message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                        }
+                    }
+                    if (err.kind == AiErrorKind.FIREBASE_NOT_INITIALIZED || err.kind == AiErrorKind.OFFLINE) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item {
+                                FilterChip(
+                                    selected = false,
+                                    onClick = onOpenAtawhid,
+                                    label = { Text("ATAW-HID") },
+                                    modifier = Modifier.testTag("ai_error_open_atawhid"),
+                                )
+                            }
+                            item {
+                                FilterChip(
+                                    selected = false,
+                                    onClick = onOpenDuaQuran,
+                                    label = { Text(strings.duaQuranTitle) },
+                                    modifier = Modifier.testTag("ai_error_open_quran"),
+                                )
+                            }
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                        TextButton(onClick = onDismissError) { Text("Dismiss") }
+                        TextButton(
+                            onClick = onDismissError,
+                            modifier = Modifier.testTag("ai_dismiss_error_button"),
+                        ) { Text("Dismiss") }
                         Spacer(Modifier.width(4.dp))
                         Button(
-                            onClick = { onSendPrompt(err.failedPrompt) },
+                            onClick = onRetry,
+                            enabled = !isBusy,
                             modifier = Modifier.testTag("ai_retry_button"),
                         ) {
                             Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))

@@ -1,9 +1,11 @@
 package com.example.ai
 
+import android.content.Context
 import android.util.Log
 import com.example.data.model.AppLanguage
 import com.example.data.model.ChatMessage
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Content
@@ -46,7 +48,7 @@ PRIMARY ROLE:
 - Help learners understand Islamic terminology and the exact 7-stage ATAW-HID framework: A — Allāh, T — Tawheed, A — Ayat, W — Wahy, H — Hidayah, I — Itiba’a, D — Dawa’ah (never alter the spelling ATAW-HID).
 - Help users navigate the app's 13 modules (COAP Islam, COAP Da’wah, COAP Timetable, COAP Media, COAP REC Studio [Info Only], COAP Education, New Muslim Support, COAP Community, COAP Humanitarian, COAP Organisation [Emerging / not yet formally registered], COAP International, COAP Library, COAP Contact) and Islamic Tools (Tasbih, Notes, Quiz, Qur’an Tracker, Wudu Guide, Salah Guide, Zakat Calculator, Study Planner).
 - Help learners prepare respectful, wisdom-centered Da’wah outlines rooted in Surah An-Nahl (16:125).
-- Support English, Chichewa, and Arabic seamlessly. Respond in the user's selected language (or the language they write in). When discussing Qur’anic verses in Chichewa or English, remind readers that translations convey approximate meaning while the preserved Arabic text is authoritative.
+- Support English, Chichewa, Arabic, French, Portuguese, Swahili, Hausa, Urdu, Indonesian, and Turkish seamlessly. Respond in the user's selected language (or the language they write in). When discussing Qur’anic verses in translations, remind readers that translations convey approximate meaning while the preserved Arabic text is authoritative.
 
 STRICT RELIGIOUS SAFETY & INTEGRITY RULES (MANDATORY):
 1. NEVER fabricate, guess, or misquote Qur’an verses, Arabic wording, or Hadith narrations. Only cite a Surah/Ayah number or Hadith collection when confident; if unsure of an exact number or wording, clearly advise verifying at quran.com or sunnah.com.
@@ -57,9 +59,62 @@ STRICT RELIGIOUS SAFETY & INTEGRITY RULES (MANDATORY):
 6. Keep tone dignified, welcoming, concise, structured with clean bullet points where helpful, and completely free of harshness or sectarianism.
 """
 
-class CoapAiService {
-    private fun createModel(modelName: String, level: ThinkingLevel): GenerativeModel =
-        Firebase.ai.generativeModel(
+interface CoapAiClient {
+    suspend fun sendMessageStream(
+        historyMessages: List<ChatMessage>,
+        userPrompt: String,
+        language: AppLanguage,
+        onChunk: (accumulated: String) -> Unit,
+    ): String
+}
+
+class CoapAiService(
+    private val appContext: Context? = null,
+) : CoapAiClient {
+
+    @Volatile
+    private var primaryModelCache: GenerativeModel? = null
+
+    @Volatile
+    private var fallbackModelCache: GenerativeModel? = null
+
+    private fun ensureFirebaseReady(): FirebaseApp {
+        val context = appContext
+        if (context != null) {
+            val status = FirebaseBootstrap.ensureInitialized(context)
+            if (status !is FirebaseInitStatus.Initialized) {
+                throw FirebaseNotInitializedException(
+                    message = FirebaseBootstrap.userFriendlyMessage(status),
+                    status = status,
+                )
+            }
+            return FirebaseApp.getApps(context.applicationContext ?: context).firstOrNull()
+                ?: throw FirebaseNotInitializedException(
+                    message = FirebaseBootstrap.userFriendlyMessage(
+                        FirebaseInitStatus.Failed("Default FirebaseApp instance not found after initialization.")
+                    ),
+                    status = FirebaseInitStatus.Failed("Default FirebaseApp instance not found."),
+                )
+        }
+
+        return try {
+            FirebaseApp.getInstance()
+        } catch (e: IllegalStateException) {
+            val status = FirebaseBootstrap.currentStatus()
+                ?: FirebaseInitStatus.MissingConfig(
+                    missingKeys = listOf("google_app_id", "google_api_key", "project_id"),
+                    message = "Default FirebaseApp is not initialized.",
+                )
+            throw FirebaseNotInitializedException(
+                message = FirebaseBootstrap.userFriendlyMessage(status),
+                status = status,
+                cause = e,
+            )
+        }
+    }
+
+    private fun createModel(firebaseApp: FirebaseApp, modelName: String, level: ThinkingLevel): GenerativeModel =
+        Firebase.ai(app = firebaseApp).generativeModel(
             modelName = modelName,
             generationConfig = generationConfig {
                 thinkingConfig = thinkingConfig {
@@ -69,13 +124,25 @@ class CoapAiService {
             systemInstruction = content { text(COAP_SYSTEM_INSTRUCTION) },
         )
 
-    private val primaryModel by lazy {
+    private fun getPrimaryModel(firebaseApp: FirebaseApp): GenerativeModel {
         // gemini-4-hydrogen defaults to HIGH and rejects MINIMAL with HTTP 400.
-        createModel(modelName = "gemini-4-hydrogen", level = ThinkingLevel.LOW)
+        return primaryModelCache ?: synchronized(this) {
+            primaryModelCache ?: createModel(
+                firebaseApp = firebaseApp,
+                modelName = "gemini-4-hydrogen",
+                level = ThinkingLevel.LOW,
+            ).also { primaryModelCache = it }
+        }
     }
 
-    private val fallbackModel by lazy {
-        createModel(modelName = "gemini-3.5-flash-lite", level = ThinkingLevel.MINIMAL)
+    private fun getFallbackModel(firebaseApp: FirebaseApp): GenerativeModel {
+        return fallbackModelCache ?: synchronized(this) {
+            fallbackModelCache ?: createModel(
+                firebaseApp = firebaseApp,
+                modelName = "gemini-3.5-flash-lite",
+                level = ThinkingLevel.MINIMAL,
+            ).also { fallbackModelCache = it }
+        }
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
@@ -94,10 +161,11 @@ class CoapAiService {
     }
 
     private suspend fun <T> runWithFallback(
+        firebaseApp: FirebaseApp,
         block: suspend (GenerativeModel) -> T,
     ): T {
         try {
-            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primaryModel) }
+            return withTimeout(PRIMARY_TIMEOUT_MS) { block(getPrimaryModel(firebaseApp)) }
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
             Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
@@ -109,15 +177,17 @@ class CoapAiService {
             }
             Log.w(TAG, "Primary model hit transient failure; falling back", e)
         }
-        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackModel) }
+        return withTimeout(FALLBACK_TIMEOUT_MS) { block(getFallbackModel(firebaseApp)) }
     }
 
-    suspend fun sendMessageStream(
+    override suspend fun sendMessageStream(
         historyMessages: List<ChatMessage>,
         userPrompt: String,
         language: AppLanguage,
         onChunk: (accumulated: String) -> Unit,
     ): String {
+        val firebaseApp = ensureFirebaseReady()
+
         val history: List<Content> = historyMessages
             .filter { it.text.isNotBlank() && !it.isStreaming }
             .takeLast(12)
@@ -142,17 +212,37 @@ class CoapAiService {
 
         val decoratedPrompt = "$languageDirective\n\n$userPrompt"
 
-        return runWithFallback { model ->
-            val chat = model.startChat(history = history)
-            val accumulated = StringBuilder()
-            chat.sendMessageStream(decoratedPrompt).collect { chunk ->
-                val delta = chunk.text
-                if (!delta.isNullOrEmpty()) {
-                    accumulated.append(delta)
-                    onChunk(accumulated.toString())
+        return try {
+            runWithFallback(firebaseApp) { model ->
+                val chat = model.startChat(history = history)
+                val accumulated = StringBuilder()
+                chat.sendMessageStream(decoratedPrompt).collect { chunk ->
+                    val delta = chunk.text
+                    if (!delta.isNullOrEmpty()) {
+                        accumulated.append(delta)
+                        onChunk(accumulated.toString())
+                    }
                 }
+                accumulated.toString()
             }
-            accumulated.toString()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseNotInitializedException) {
+            throw e
+        } catch (e: IllegalStateException) {
+            val lower = e.message.orEmpty().lowercase()
+            if ("firebaseapp" in lower || "not initialized" in lower) {
+                primaryModelCache = null
+                fallbackModelCache = null
+                val status = FirebaseBootstrap.currentStatus()
+                    ?: FirebaseInitStatus.Failed(e.message ?: "FirebaseApp is not initialized.")
+                throw FirebaseNotInitializedException(
+                    message = FirebaseBootstrap.userFriendlyMessage(status),
+                    status = status,
+                    cause = e,
+                )
+            }
+            throw e
         }
     }
 }

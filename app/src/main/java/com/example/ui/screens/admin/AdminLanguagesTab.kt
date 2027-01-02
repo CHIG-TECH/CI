@@ -49,6 +49,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.model.IslamicGlossaryTermEntity
+import com.example.data.model.TranslationProviderConfig
+import com.example.data.model.TranslationProviderType
+import com.example.data.model.TranslationRecordEntity
+import com.example.data.model.TranslationStatus
 import com.example.i18n.I18nState
 import com.example.i18n.LanguageDefinition
 import com.example.i18n.LocalCoapI18n
@@ -61,18 +66,39 @@ import com.example.ui.theme.CoapNavy
 import com.example.ui.theme.CoapTeal
 
 private enum class TranslationFilter { ALL, UNTRANSLATED, CUSTOMIZED }
+private enum class MultilingualSubTab(val label: String, val tag: String) {
+    LANGUAGES("Languages", "ml_tab_languages"),
+    WORKFLOW("Workflow", "ml_tab_workflow"),
+    GLOSSARY("Glossary", "ml_tab_glossary"),
+    PROVIDERS("Providers", "ml_tab_providers"),
+    LEARNING("Reports", "ml_tab_learning"),
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AdminLanguagesTab(
     i18nState: I18nState,
     canManage: Boolean,
+    canReview: Boolean = canManage,
+    translationRecords: List<TranslationRecordEntity> = emptyList(),
+    glossaryTerms: List<IslamicGlossaryTermEntity> = emptyList(),
+    providerConfig: TranslationProviderConfig = TranslationProviderConfig(),
+    learningCompletedCount: Int = 0,
+    learningTotalXp: Int = 0,
+    learningStreak: Int = 0,
+    learningCertCount: Int = 0,
     onAddLanguage: (code: String, displayName: String, nativeName: String, isRtl: Boolean) -> Unit,
     onRemoveLanguage: (code: String) -> Unit,
     onSetDefaultLanguage: (code: String) -> Unit,
     onPublishOverride: (langCode: String, key: String, translatedText: String) -> Unit,
+    onSaveWorkflow: (key: String, en: String, ny: String, ar: String, status: TranslationStatus, provider: TranslationProviderType) -> Unit = { _, _, _, _, _, _ -> },
+    onSaveGlossaryTerm: (IslamicGlossaryTermEntity) -> Unit = {},
+    onSaveProviderConfig: (TranslationProviderConfig) -> Unit = {},
 ) {
     val i18n = LocalCoapI18n.current
+    var subTab by rememberSaveable { mutableStateOf(MultilingualSubTab.LANGUAGES) }
+    var editingRecord by remember { mutableStateOf<TranslationRecordEntity?>(null) }
+    var editingGlossary by remember { mutableStateOf<IslamicGlossaryTermEntity?>(null) }
     var selectedCode by rememberSaveable { mutableStateOf(i18nState.activeCode) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(TranslationFilter.ALL) }
@@ -108,6 +134,71 @@ fun AdminLanguagesTab(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                MultilingualSubTab.entries.forEach { tab ->
+                    FilterChip(
+                        selected = subTab == tab,
+                        onClick = { subTab = tab },
+                        label = { Text(tab.label) },
+                        modifier = Modifier.testTag(tab.tag),
+                    )
+                }
+            }
+        }
+
+        if (subTab == MultilingualSubTab.WORKFLOW) {
+            items(translationRecords, key = { "wf_${it.translationKey}" }) { rec ->
+                TranslationWorkflowRecordCard(
+                    record = rec,
+                    canReview = canReview,
+                    onUpdateStatus = { r, st ->
+                        onSaveWorkflow(r.translationKey, r.englishText, r.chichewaText, r.arabicText, st, TranslationProviderType.fromKey(r.provider))
+                    },
+                    onEdit = { editingRecord = it },
+                )
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+            return@LazyColumn
+        }
+
+        if (subTab == MultilingualSubTab.GLOSSARY) {
+            items(glossaryTerms, key = { "gl_${it.termKey}" }) { term ->
+                GlossaryTermAdminCard(
+                    term = term,
+                    canReview = canReview,
+                    onEdit = { editingGlossary = it },
+                )
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+            return@LazyColumn
+        }
+
+        if (subTab == MultilingualSubTab.PROVIDERS) {
+            item {
+                TranslationProvidersAdminPanel(
+                    config = providerConfig,
+                    canManage = canManage,
+                    onSave = onSaveProviderConfig,
+                )
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+            return@LazyColumn
+        }
+
+        if (subTab == MultilingualSubTab.LEARNING) {
+            item {
+                LearningReportsAdminCard(
+                    completedLessons = learningCompletedCount,
+                    totalXp = learningTotalXp,
+                    currentStreak = learningStreak,
+                    earnedCertificates = learningCertCount,
+                )
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+            return@LazyColumn
+        }
+
         item {
             Card(
                 shape = RoundedCornerShape(18.dp),
@@ -468,6 +559,50 @@ fun AdminLanguagesTab(
             },
             dismissButton = {
                 TextButton(onClick = { pendingRemove = null }) { Text(i18n.t("common.cancel")) }
+            },
+        )
+    }
+
+    editingRecord?.let { rec ->
+        var enDraft by remember(rec) { mutableStateOf(rec.englishText) }
+        var nyDraft by remember(rec) { mutableStateOf(rec.chichewaText) }
+        var arDraft by remember(rec) { mutableStateOf(rec.arabicText) }
+        AlertDialog(
+            onDismissRequest = { editingRecord = null },
+            title = { Text("Edit: ${rec.translationKey}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = enDraft, onValueChange = { enDraft = it }, label = { Text("English") })
+                    OutlinedTextField(value = nyDraft, onValueChange = { nyDraft = it }, label = { Text("Chichewa") })
+                    OutlinedTextField(value = arDraft, onValueChange = { arDraft = it }, label = { Text("Arabic") })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onSaveWorkflow(
+                        rec.translationKey,
+                        enDraft,
+                        nyDraft,
+                        arDraft,
+                        TranslationStatus.APPROVED,
+                        TranslationProviderType.fromKey(rec.provider),
+                    )
+                    editingRecord = null
+                }) { Text("Approve & Publish") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingRecord = null }) { Text(i18n.t("common.cancel")) }
+            },
+        )
+    }
+
+    editingGlossary?.let { term ->
+        EditGlossaryTermDialog(
+            initial = term,
+            onDismiss = { editingGlossary = null },
+            onSave = {
+                onSaveGlossaryTerm(it)
+                editingGlossary = null
             },
         )
     }

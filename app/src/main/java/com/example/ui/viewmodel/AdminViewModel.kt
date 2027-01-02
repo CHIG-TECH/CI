@@ -13,8 +13,16 @@ import com.example.data.model.AdminUserEntity
 import com.example.data.model.AuditLogEntity
 import com.example.data.model.ContentDomain
 import com.example.data.model.DownloadStatus
+import com.example.data.model.IslamicGlossaryTermEntity
+import com.example.data.model.LanguagePackEntity
+import com.example.data.model.LearningProfileEntity
+import com.example.data.model.LearningProgressEntity
 import com.example.data.model.PublishStatus
 import com.example.data.model.SyncStatus
+import com.example.data.model.TranslationProviderConfig
+import com.example.data.model.TranslationProviderType
+import com.example.data.model.TranslationRecordEntity
+import com.example.data.model.TranslationStatus
 import com.example.data.repository.AdminRepository
 import com.example.data.repository.AdminSession
 import com.example.data.repository.CoapRepository
@@ -68,6 +76,24 @@ class AdminViewModel(
 
     val auditLogs: StateFlow<List<AuditLogEntity>> = adminRepository.auditLogs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val translationRecords: StateFlow<List<TranslationRecordEntity>> = adminRepository.translationRecords
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val islamicGlossary: StateFlow<List<IslamicGlossaryTermEntity>> = adminRepository.islamicGlossary
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val languagePacks: StateFlow<List<LanguagePackEntity>> = adminRepository.languagePacks
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val learningProgress: StateFlow<List<LearningProgressEntity>> = adminRepository.learningProgress
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val learningProfile: StateFlow<LearningProfileEntity?> = adminRepository.learningProfile
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val translationProviderConfig: StateFlow<TranslationProviderConfig> = adminRepository.translationProviderConfig
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TranslationProviderConfig())
 
     val dashboardStats: StateFlow<AdminDashboardStats> = combine(
         content,
@@ -373,6 +399,54 @@ class AdminViewModel(
                 .onFailure { err ->
                     _feedback.value = AdminFeedback(err.message ?: "Could not publish translation.", isError = true)
                 }
+        }
+    }
+
+    fun saveTranslationWorkflow(
+        key: String,
+        englishText: String,
+        chichewaText: String,
+        arabicText: String,
+        status: TranslationStatus,
+        provider: TranslationProviderType = TranslationProviderType.INTERNAL_DB,
+        note: String = "",
+    ) {
+        val actor = _session.value ?: return
+        viewModelScope.launch {
+            adminRepository.saveTranslationRecordWorkflow(
+                actor = actor,
+                translationKey = key,
+                englishText = englishText,
+                chichewaText = chichewaText,
+                arabicText = arabicText,
+                newStatus = status,
+                provider = provider,
+                note = note,
+            )
+                .onSuccess { rec ->
+                    _feedback.value = AdminFeedback("Saved '$key' as ${status.label} (v${rec.version}).")
+                }
+                .onFailure { err ->
+                    _feedback.value = AdminFeedback(err.message ?: "Translation update denied.", isError = true)
+                }
+        }
+    }
+
+    fun saveGlossaryTerm(term: IslamicGlossaryTermEntity) {
+        val actor = _session.value ?: return
+        viewModelScope.launch {
+            adminRepository.saveGlossaryTerm(actor, term)
+                .onSuccess { _feedback.value = AdminFeedback("Saved glossary term '${it.englishTerm}'.") }
+                .onFailure { err -> _feedback.value = AdminFeedback(err.message ?: "Glossary update denied.", isError = true) }
+        }
+    }
+
+    fun saveTranslationProviderConfig(config: TranslationProviderConfig) {
+        val actor = _session.value ?: return
+        viewModelScope.launch {
+            adminRepository.updateTranslationProviderConfig(actor, config)
+                .onSuccess { _feedback.value = AdminFeedback("Translation provider settings updated.") }
+                .onFailure { err -> _feedback.value = AdminFeedback(err.message ?: "Could not update provider settings.", isError = true) }
         }
     }
 

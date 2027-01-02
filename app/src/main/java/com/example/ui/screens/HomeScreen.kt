@@ -115,6 +115,7 @@ fun HomeScreen(
     onOpenHadith: () -> Unit = {},
     onOpenEvents: () -> Unit = {},
     onOpenCommunity: (Int) -> Unit = {},
+    onOpenLanguageLearning: () -> Unit = {},
     showDailyVerse: Boolean = true,
     showDailyHadith: Boolean = true,
     showPrayerNotice: Boolean = true,
@@ -594,6 +595,9 @@ fun HomeScreen(
             ) {
                 item {
                     QuickActionTile("Qur’an 114", Icons.Rounded.MenuBook, CoapEmerald, onOpenDuaQuran)
+                }
+                item {
+                    QuickActionTile(i18n.t("nav.language_centre"), Icons.Rounded.AutoAwesome, CoapNavy, onOpenLanguageLearning)
                 }
                 item {
                     QuickActionTile("Hadith", Icons.Rounded.MenuBook, CoapGold, onOpenHadith)

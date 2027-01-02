@@ -98,7 +98,7 @@ class AdminPanelTest {
 
             val migrated = Room.databaseBuilder(context, CoapDatabase::class.java, dbFile.absolutePath)
                 .openHelperFactory(FrameworkSQLiteOpenHelperFactory())
-                .addMigrations(CoapDatabase.MIGRATION_2_3)
+                .addMigrations(CoapDatabase.MIGRATION_2_3, CoapDatabase.MIGRATION_3_4)
                 .allowMainThreadQueries()
                 .build()
 

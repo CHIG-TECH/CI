@@ -47,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,7 +92,7 @@ private enum class AdminSection(val labelKey: String, val icon: ImageVector, val
 private fun allowedSectionsForRole(role: AdminRole): List<AdminSection> = when (role) {
     AdminRole.USER -> listOf(AdminSection.ACCOUNT)
     AdminRole.CONTENT_EDITOR -> listOf(AdminSection.CONTENT, AdminSection.DASHBOARD, AdminSection.ACCOUNT)
-    AdminRole.REVIEWER -> listOf(AdminSection.CONTENT, AdminSection.DASHBOARD, AdminSection.AUDIT, AdminSection.ACCOUNT)
+    AdminRole.REVIEWER -> listOf(AdminSection.CONTENT, AdminSection.LANGUAGES, AdminSection.DASHBOARD, AdminSection.AUDIT, AdminSection.ACCOUNT)
     AdminRole.DAWAH_COORDINATOR -> listOf(AdminSection.CONTENT, AdminSection.DASHBOARD, AdminSection.ACCOUNT)
     AdminRole.ADMIN, AdminRole.SUPER_ADMIN -> listOf(
         AdminSection.DASHBOARD,
@@ -384,14 +385,37 @@ fun AdminControlPanelScreen(
                             onRequestDelete = { pendingDeleteUser = it },
                         )
 
-                        AdminSection.LANGUAGES -> AdminLanguagesTab(
-                            i18nState = i18nState,
-                            canManage = RolePermissions.hasPermission(session.role, AdminPermission.MANAGE_SETTINGS),
-                            onAddLanguage = { c, d, n, rtl -> adminViewModel.addCustomLanguage(c, d, n, rtl) },
-                            onRemoveLanguage = { c -> adminViewModel.removeCustomLanguage(c) },
-                            onSetDefaultLanguage = { c -> adminViewModel.setDefaultLanguage(c) },
-                            onPublishOverride = { lc, k, v -> adminViewModel.publishTranslationOverride(lc, k, v) },
-                        )
+                        AdminSection.LANGUAGES -> {
+                            val trRecords by adminViewModel.translationRecords.collectAsStateWithLifecycle()
+                            val glossaryTerms by adminViewModel.islamicGlossary.collectAsStateWithLifecycle()
+                            val providerConfig by adminViewModel.translationProviderConfig.collectAsStateWithLifecycle()
+                            val learnProgress by adminViewModel.learningProgress.collectAsStateWithLifecycle()
+                            val learnProfile by adminViewModel.learningProfile.collectAsStateWithLifecycle()
+                            val canReview = RolePermissions.hasPermission(session.role, AdminPermission.REVIEW_PUBLISH) ||
+                                RolePermissions.hasPermission(session.role, AdminPermission.MANAGE_SETTINGS)
+                            AdminLanguagesTab(
+                                i18nState = i18nState,
+                                canManage = RolePermissions.hasPermission(session.role, AdminPermission.MANAGE_SETTINGS),
+                                canReview = canReview,
+                                translationRecords = trRecords,
+                                glossaryTerms = glossaryTerms,
+                                providerConfig = providerConfig,
+                                learningCompletedCount = learnProgress.count { it.completed },
+                                learningTotalXp = learnProfile?.totalXp ?: 0,
+                                learningStreak = learnProfile?.currentStreak ?: 0,
+                                learningCertCount = learnProfile?.earnedCertificatesCsv
+                                    ?.split(",")?.count { it.isNotBlank() } ?: 0,
+                                onAddLanguage = { c, d, n, rtl -> adminViewModel.addCustomLanguage(c, d, n, rtl) },
+                                onRemoveLanguage = { c -> adminViewModel.removeCustomLanguage(c) },
+                                onSetDefaultLanguage = { c -> adminViewModel.setDefaultLanguage(c) },
+                                onPublishOverride = { lc, k, v -> adminViewModel.publishTranslationOverride(lc, k, v) },
+                                onSaveWorkflow = { k, en, ny, ar, st, pr ->
+                                    adminViewModel.saveTranslationWorkflow(k, en, ny, ar, st, pr)
+                                },
+                                onSaveGlossaryTerm = { adminViewModel.saveGlossaryTerm(it) },
+                                onSaveProviderConfig = { adminViewModel.saveTranslationProviderConfig(it) },
+                            )
+                        }
 
                         AdminSection.SETTINGS -> AdminSettingsSyncTab(
                             settings = settings,

@@ -15,11 +15,22 @@ import com.example.data.model.AuditLogEntity
 import com.example.data.model.ContentDomain
 import com.example.data.model.DownloadEntity
 import com.example.data.model.DownloadStatus
+import com.example.data.model.GlossaryStatus
+import com.example.data.model.IslamicGlossaryTermEntity
+import com.example.data.model.LanguagePackEntity
+import com.example.data.model.LearningProfileEntity
+import com.example.data.model.LearningProgressEntity
 import com.example.data.model.PublishStatus
 import com.example.data.model.RolePermissions
+import com.example.data.model.TranslationProviderConfig
+import com.example.data.model.TranslationProviderType
+import com.example.data.model.TranslationRecordEntity
+import com.example.data.model.TranslationStatus
 import com.example.i18n.BuiltInLanguages
 import com.example.i18n.I18nSettingKeys
+import com.example.i18n.IslamicGlossaryCatalog
 import com.example.i18n.LanguageDefinition
+import com.example.i18n.TranslationEngine
 import com.example.i18n.TranslationRegistry
 import com.example.offline.DownloadStorageManager
 import kotlinx.coroutines.Dispatchers
@@ -48,8 +59,16 @@ class AdminRepository(
     val content: Flow<List<AdminContentEntity>> = dao.getAdminContent()
     val settings: Flow<List<AdminSettingEntity>> = dao.getAdminSettings()
     val auditLogs: Flow<List<AuditLogEntity>> = dao.getAuditLogs()
+    val translationRecords: Flow<List<TranslationRecordEntity>> = dao.getTranslationRecords()
+    val islamicGlossary: Flow<List<IslamicGlossaryTermEntity>> = dao.getIslamicGlossary()
+    val languagePacks: Flow<List<LanguagePackEntity>> = dao.getLanguagePacks()
+    val learningProgress: Flow<List<LearningProgressEntity>> = dao.getLearningProgress()
+    val learningProfile: Flow<LearningProfileEntity?> = dao.getLearningProfile()
 
     val appConfig: Flow<AdminAppConfig> = settings.map { AdminAppConfig.fromSettings(it) }
+    val translationProviderConfig: Flow<TranslationProviderConfig> = settings.map {
+        TranslationProviderConfig.fromSettings(it)
+    }
 
     val publishedAnnouncements: Flow<List<AdminContentEntity>> = content.map { list ->
         val now = System.currentTimeMillis()
@@ -63,6 +82,12 @@ class AdminRepository(
     suspend fun ensureSeeded() = withContext(Dispatchers.IO) {
         dao.insertAdminSettingsIfAbsent(AdminSeedCatalog.initialSettings())
         dao.insertAdminContentIfAbsent(AdminSeedCatalog.initialContent())
+        dao.insertGlossaryTermsIfAbsent(IslamicGlossaryCatalog.seedTerms())
+        dao.insertLanguagePacksIfAbsent(IslamicGlossaryCatalog.seedLanguagePacks())
+        dao.insertTranslationRecordsIfAbsent(IslamicGlossaryCatalog.seedTranslationRecords())
+        if (dao.getLearningProfileOnce() == null) {
+            dao.upsertLearningProfile(LearningProfileEntity())
+        }
     }
 
     suspend fun hasSuperAdmin(): Boolean = withContext(Dispatchers.IO) {
@@ -803,6 +828,158 @@ class AdminRepository(
                 } else {
                     "Published translation override $cleanKey in $cleanCode."
                 },
+            )
+        }
+    }
+
+    suspend fun saveTranslationRecordWorkflow(
+        actor: AdminSession,
+        translationKey: String,
+        englishText: String,
+        chichewaText: String,
+        arabicText: String,
+        newStatus: TranslationStatus,
+        provider: TranslationProviderType,
+        note: String = "",
+    ): Result<TranslationRecordEntity> = withContext(Dispatchers.IO) {
+        runCatching {
+            val canReview = RolePermissions.hasPermission(actor.role, AdminPermission.REVIEW_PUBLISH) ||
+                RolePermissions.hasPermission(actor.role, AdminPermission.MANAGE_SETTINGS)
+            require(canReview) { "Permission denied: Review or Manage Settings required." }
+
+            val cleanKey = AdminSecurity.sanitizeText(translationKey, 120)
+            require(cleanKey.isNotEmpty()) { "Translation key is required." }
+
+            val existing = dao.getTranslationRecord(cleanKey)
+            val now = System.currentTimeMillis()
+            val updatedHistory = TranslationEngine.appendHistoryJson(
+                existingJson = existing?.historyJson ?: "[]",
+                editor = actor.email,
+                newStatus = newStatus.key,
+                valueSummary = note.ifBlank { "EN=${englishText.take(40)} | NY=${chichewaText.take(40)} | AR=${arabicText.take(40)}" },
+                now = now,
+            )
+            val record = TranslationRecordEntity(
+                translationKey = cleanKey,
+                englishText = englishText.trim(),
+                chichewaText = chichewaText.trim(),
+                arabicText = arabicText.trim(),
+                sourceLanguage = TranslationEngine.detectSourceLanguage(englishText.ifBlank { chichewaText }),
+                provider = provider.key,
+                status = newStatus.key,
+                translatorInfo = existing?.translatorInfo?.ifBlank { actor.email } ?: actor.email,
+                reviewerInfo = if (newStatus == TranslationStatus.APPROVED || newStatus == TranslationStatus.REJECTED) actor.email else existing?.reviewerInfo.orEmpty(),
+                version = (existing?.version ?: 0) + 1,
+                historyJson = updatedHistory,
+                updatedAt = now,
+            )
+            dao.upsertTranslationRecord(record)
+
+            // Automatically sync APPROVED records into live app overrides.
+            if (newStatus == TranslationStatus.APPROVED) {
+                val updates = mapOf("en" to record.englishText, "ny" to record.chichewaText, "ar" to record.arabicText)
+                val settingsMap = dao.getAdminSettingsOnce().associateBy { it.key }
+                updates.forEach { (code, value) ->
+                    if (value.isNotBlank()) {
+                        val settingKey = I18nSettingKeys.overrideKeyFor(code)
+                        val cur = I18nSettingKeys.parseOverrides(settingsMap[settingKey]?.value).toMutableMap()
+                        cur[cleanKey] = value
+                        dao.upsertAdminSetting(
+                            AdminSettingEntity(
+                                key = settingKey,
+                                value = I18nSettingKeys.encodeOverrides(cur),
+                                category = "Localization",
+                                label = "Translations (${code.uppercase()})",
+                                description = "Approved & published overrides for $code.",
+                                updatedBy = actor.email,
+                                updatedAt = now,
+                            )
+                        )
+                    }
+                }
+            }
+
+            logAudit(
+                actor.email,
+                actor.role.key,
+                "TRANSLATION_${newStatus.key}",
+                "translation_record",
+                cleanKey,
+                "Updated translation record '$cleanKey' to ${newStatus.label} (v${record.version}).",
+            )
+            record
+        }
+    }
+
+    suspend fun saveGlossaryTerm(
+        actor: AdminSession,
+        term: IslamicGlossaryTermEntity,
+    ): Result<IslamicGlossaryTermEntity> = withContext(Dispatchers.IO) {
+        runCatching {
+            val canReview = RolePermissions.hasPermission(actor.role, AdminPermission.REVIEW_PUBLISH) ||
+                RolePermissions.hasPermission(actor.role, AdminPermission.MANAGE_SETTINGS)
+            require(canReview) { "Permission denied: Reviewer or Administrator role required." }
+            require(term.englishTerm.isNotBlank() && term.canonicalArabic.isNotBlank()) {
+                "Both English term and canonical Arabic script are required."
+            }
+            val now = System.currentTimeMillis()
+            val cleaned = term.copy(
+                termKey = term.termKey.trim().lowercase().replace(Regex("[^a-z0-9_]+"), "_").ifBlank { "term_${now}" },
+                status = GlossaryStatus.fromKey(term.status).key,
+                scholarReviewer = actor.email,
+                updatedAt = now,
+            )
+            dao.upsertGlossaryTerm(cleaned)
+            logAudit(
+                actor.email,
+                actor.role.key,
+                "GLOSSARY_UPDATE",
+                "islamic_glossary",
+                cleaned.termKey,
+                "Saved Islamic glossary term '${cleaned.englishTerm}' (${cleaned.status}).",
+            )
+            cleaned
+        }
+    }
+
+    suspend fun updateTranslationProviderConfig(
+        actor: AdminSession,
+        config: TranslationProviderConfig,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            requirePermission(actor, AdminPermission.MANAGE_SETTINGS, "translation_provider", "config")
+            val now = System.currentTimeMillis()
+            val entries = listOf(
+                Triple(TranslationProviderConfig.KEY_PRIMARY, config.primaryProvider.key, "Primary Translation Provider"),
+                Triple(TranslationProviderConfig.KEY_FALLBACK, config.fallbackProvider.key, "Fallback Translation Provider"),
+                Triple(TranslationProviderConfig.KEY_ENABLE_MS, config.enableMicrosoftTranslator.toString(), "Enable Microsoft Translator"),
+                Triple(TranslationProviderConfig.KEY_ENABLE_AI, config.enableFirebaseAiAssist.toString(), "Enable Firebase AI Assist"),
+                Triple(TranslationProviderConfig.KEY_ENDPOINT, config.backendProxyEndpoint.trim(), "Backend Translation Proxy URL"),
+                Triple(TranslationProviderConfig.KEY_QUOTA, config.monthlyCharQuota.coerceAtLeast(1_000L).toString(), "Monthly Character Quota"),
+                Triple(TranslationProviderConfig.KEY_REQUIRE_SCHOLAR, config.requireScholarApprovalForIslamicTerms.toString(), "Require Scholar Review for Islamic Terms"),
+                Triple(TranslationProviderConfig.KEY_AUTO_DETECT, config.autoDetectSourceLanguage.toString(), "Auto-Detect Source Language"),
+                Triple(TranslationProviderConfig.KEY_CACHE, config.cacheEnabled.toString(), "Enable Local Translation Cache"),
+            )
+            entries.forEach { (key, value, label) ->
+                dao.upsertAdminSetting(
+                    AdminSettingEntity(
+                        key = key,
+                        value = value,
+                        category = "Localization",
+                        label = label,
+                        description = "Managed translation infrastructure setting (no API secrets stored here).",
+                        updatedBy = actor.email,
+                        updatedAt = now,
+                    )
+                )
+            }
+            logAudit(
+                actor.email,
+                actor.role.key,
+                "UPDATE",
+                "translation_provider",
+                "config",
+                "Updated translation providers (primary=${config.primaryProvider.key}, quota=${config.monthlyCharQuota}).",
             )
         }
     }

@@ -41,6 +41,25 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      - name: Verify Firebase configuration
+        run: |
+          if [ ! -f app/google-services.json ]; then
+            echo "::warning::app/google-services.json is missing. COAP AI will run in offline-safe mode without Firebase."
+          else
+            python3 - <<'PY'
+          import json, sys
+          with open("app/google-services.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+          pkgs = [c["client_info"]["android_client_info"]["package_name"] for c in data.get("client", [])]
+          expected = "com.aistudio.coapdaawah.kzwmra"
+          if expected not in pkgs:
+              print(f"ERROR: Expected package {expected} in app/google-services.json, found {pkgs}", file=sys.stderr)
+              sys.exit(1)
+          project_id = data.get("project_info", {}).get("project_id")
+          print(f"Verified app/google-services.json for {expected} (project_id={project_id})")
+          PY
+          fi
+
       - name: Lint
         run: ./gradlew :app:lintDebug --no-daemon --stacktrace
 

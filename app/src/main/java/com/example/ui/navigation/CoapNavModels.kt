@@ -22,4 +22,5 @@ sealed interface CoapOverlayScreen {
     data object EventsCalendar : CoapOverlayScreen
     data class CommunityHub(val initialTab: Int = 0) : CoapOverlayScreen
     data object PrivacyTerms : CoapOverlayScreen
+    data object LanguageLearning : CoapOverlayScreen
 }

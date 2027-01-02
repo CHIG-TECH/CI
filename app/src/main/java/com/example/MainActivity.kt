@@ -87,6 +87,7 @@ import com.example.ui.screens.HadithCentreScreen
 import com.example.ui.screens.CommunitySupportScreen
 import com.example.ui.screens.LegalPrivacyScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.LanguageLearningScreen
 import com.example.ui.screens.ModuleDetailScreen
 import com.example.ui.screens.ModulesHubScreen
 import com.example.ui.screens.OfflineReaderScreen
@@ -100,6 +101,7 @@ import com.example.ui.theme.CoapTheme
 import com.example.ui.viewmodel.AdminViewModel
 import com.example.ui.viewmodel.CoapAiViewModel
 import com.example.ui.viewmodel.CoapMainViewModel
+import com.example.ui.viewmodel.LanguageLearningViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -153,10 +155,13 @@ private fun CoapSuperAppRoot() {
         factory = CoapMainViewModel.Factory(repository, networkMonitor)
     )
     val aiViewModel: CoapAiViewModel = viewModel(
-        factory = CoapAiViewModel.Factory(repository, networkMonitor)
+        factory = CoapAiViewModel.Factory(appContext, repository, networkMonitor)
     )
     val adminViewModel: AdminViewModel = viewModel(
         factory = AdminViewModel.Factory(adminRepository, repository)
+    )
+    val languageLearningViewModel: LanguageLearningViewModel = viewModel(
+        factory = LanguageLearningViewModel.Factory(appContext, db.coapDao(), networkMonitor)
     )
 
     val prefs by mainViewModel.preferences.collectAsStateWithLifecycle()
@@ -526,6 +531,47 @@ private fun CoapSuperAppRoot() {
                                                 )
                                             }
 
+                                            CoapOverlayScreen.LanguageLearning -> {
+                                                val lProfile by languageLearningViewModel.profile.collectAsStateWithLifecycle()
+                                                val lProgress by languageLearningViewModel.progressList.collectAsStateWithLifecycle()
+                                                val lGlossary by languageLearningViewModel.glossary.collectAsStateWithLifecycle()
+                                                val lPacks by languageLearningViewModel.languagePacks.collectAsStateWithLifecycle()
+                                                val lTutor by languageLearningViewModel.tutorState.collectAsStateWithLifecycle()
+                                                val lPackMsg by languageLearningViewModel.packMessage.collectAsStateWithLifecycle()
+                                                LanguageLearningScreen(
+                                                    i18nState = i18nState,
+                                                    isOnline = networkStatus.isOnline,
+                                                    profile = lProfile,
+                                                    progressList = lProgress,
+                                                    glossary = lGlossary,
+                                                    packs = lPacks,
+                                                    tutorState = lTutor,
+                                                    packMessage = lPackMsg,
+                                                    onBack = { mainViewModel.popOverlay() },
+                                                    onSelectAppLanguage = { code ->
+                                                        mainViewModel.setLanguageCode(code)
+                                                        aiViewModel.setLanguage(AppLanguage.fromCode(code))
+                                                    },
+                                                    onCompleteLesson = { lesson, score, total ->
+                                                        languageLearningViewModel.recordLessonCompletion(lesson, score, total)
+                                                    },
+                                                    onUpdateGoal = { prog, lvl, xp ->
+                                                        languageLearningViewModel.updateLearningPreferences(prog, lvl, xp)
+                                                    },
+                                                    onDownloadPack = { langDef, overrides ->
+                                                        languageLearningViewModel.downloadLanguagePack(langDef, overrides)
+                                                    },
+                                                    onClearPackMessage = { languageLearningViewModel.clearPackMessage() },
+                                                    onAskTutor = { q, uiLang, learnTitle ->
+                                                        languageLearningViewModel.askAiTutor(q, uiLang, learnTitle)
+                                                    },
+                                                    onRetryTutor = { uiLang, learnTitle ->
+                                                        languageLearningViewModel.retryTutor(uiLang, learnTitle)
+                                                    },
+                                                    onClearTutor = { languageLearningViewModel.clearTutorChat() },
+                                                )
+                                            }
+
                                             is CoapOverlayScreen.OfflineReader -> {
                                                 val item = downloads.firstOrNull { it.id == topOverlay.downloadId }
                                                 OfflineReaderScreen(
@@ -603,6 +649,7 @@ private fun CoapSuperAppRoot() {
                                                     onOpenHadith = { mainViewModel.openOverlay(CoapOverlayScreen.HadithCentre) },
                                                     onOpenEvents = { mainViewModel.openOverlay(CoapOverlayScreen.EventsCalendar) },
                                                     onOpenCommunity = { tab -> mainViewModel.openOverlay(CoapOverlayScreen.CommunityHub(tab)) },
+                                                    onOpenLanguageLearning = { mainViewModel.openOverlay(CoapOverlayScreen.LanguageLearning) },
                                                     showDailyVerse = prefs.showDailyVerse,
                                                     showDailyHadith = prefs.showDailyHadith,
                                                     showPrayerNotice = prefs.showPrayerNotice,
@@ -632,6 +679,7 @@ private fun CoapSuperAppRoot() {
                                                         mainViewModel.setLanguage(it)
                                                     },
                                                     onSendPrompt = { aiViewModel.sendPrompt(it) },
+                                                    onRetry = { aiViewModel.retryLastFailedPrompt() },
                                                     onClearChat = { aiViewModel.clearChat() },
                                                     onDismissError = { aiViewModel.dismissError() },
                                                     onOpenAtawhid = { mainViewModel.selectTab(CoapTab.ATAWHID) },

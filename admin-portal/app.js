@@ -397,6 +397,7 @@
       case "REVIEWER":
         return [
           TABS.find((t) => t.key === "content"),
+          TABS.find((t) => t.key === "languages"),
           TABS.find((t) => t.key === "dashboard"),
           TABS.find((t) => t.key === "audit"),
           TABS.find((t) => t.key === "account"),
@@ -2864,7 +2865,111 @@
       ]),
     ]);
 
-    return el("div", { style: "display:flex; flex-direction:column; gap:16px;" }, [headerCard, langCards, editorCard]);
+    const protectedGlossary = [
+      ["Allāh", "اللّٰه", "Allāh (Mulungu M’modzi)", "Surah Al-Ikhlas (112:1-4)"],
+      ["Tawheed", "التَّوْحِيد", "Tawheed", "Core Islamic Creed (112)"],
+      ["Qur’an", "القُرْآن الكَرِيم", "Qur’an", "Surah Al-Hijr (15:9) — never altered"],
+      ["Sunnah", "السُّنَّة", "Sunnah", "Sahih al-Bukhari & Muslim"],
+      ["Hadith", "الحَدِيث", "Hadith", "Preserve source & grading"],
+      ["Salah", "الصَّلَاة", "Salah (Swalah)", "Five Pillars (Sahih Muslim 16)"],
+      ["Zakah", "الزَّكَاة", "Zakah", "Surah At-Tawbah (9:60)"],
+      ["Sawm", "الصَّوْم", "Sawm (Kusala)", "Surah Al-Baqarah (2:183)"],
+      ["Hajj", "الحَجّ", "Hajj", "Surah Ali ‘Imran (3:97)"],
+      ["Da’wah", "الدَّعْوَة", "Da’wah", "Surah An-Nahl (16:125)"],
+      ["Hidayah", "الهِدَايَة", "Hidayah (Chitsogozo)", "Surah Al-Fatihah (1:6)"],
+      ["Iman", "الإِيمَان", "Iman (Chikhulupiriro)", "Hadith Jibril (Sahih Muslim 8)"],
+      ["Islam", "الإِسْلَام", "Islam (Chisilamu)", "Surah Ali ‘Imran (3:19)"],
+      ["Muslim", "مُسْلِم", "Musilamu", "Core Islamic Terminology"],
+      ["Shahadah", "الشَّهَادَة", "Shahadah", "First Pillar (Sahih al-Bukhari 8)"],
+    ];
+
+    const glossaryCard = el("div", { className: "card" }, [
+      el("h3", { text: "Protected Islamic Terminology Glossary (15 Core Terms)" }),
+      el("p", {
+        className: "muted",
+        text: "Canonical Arabic script is locked and preserved across translations. Scholarly review is required before publishing changes affecting Islamic terminology.",
+      }),
+      el("div", { className: "table-wrap" }, [
+        el("table", {}, [
+          el("thead", {}, [el("tr", {}, [
+            el("th", { text: "English" }),
+            el("th", { text: "Canonical Arabic" }),
+            el("th", { text: "Chichewa (Nyanja)" }),
+            el("th", { text: "Source Verification" }),
+          ])]),
+          el("tbody", {}, protectedGlossary.map(([enTerm, arTerm, nyTerm, src]) =>
+            el("tr", {}, [
+              el("td", { text: enTerm }),
+              el("td", { text: arTerm, dir: "rtl", style: "font-size:1.05rem; font-weight:600;" }),
+              el("td", { text: nyTerm }),
+              el("td", { text: src }),
+            ])
+          )),
+        ]),
+      ]),
+    ]);
+
+    const providerSelect = el("select", {}, [
+      ["GOOGLE_CLOUD_TRANSLATE", "Google Cloud Translation API"],
+      ["MICROSOFT_TRANSLATOR", "Microsoft Translator"],
+      ["FIREBASE_AI_ASSIST", "COAP AI Assist (Firebase AI Logic)"],
+      ["INTERNAL_DB", "Internal Approved Database"],
+    ].map(([val, lbl]) => el("option", {
+      value: val,
+      text: lbl,
+      selected: (getSettingVal("i18n.provider.primary", "GOOGLE_CLOUD_TRANSLATE") === val),
+    })));
+    const proxyIn = el("input", {
+      type: "url",
+      placeholder: "https://your-backend-proxy.example.com/translate",
+      value: getSettingVal("i18n.provider.backend_proxy_url", ""),
+    });
+    const quotaIn = el("input", {
+      type: "number",
+      min: "1000",
+      step: "1000",
+      value: getSettingVal("i18n.provider.monthly_quota", "500000"),
+    });
+    const scholarCheck = el("input", {
+      type: "checkbox",
+      checked: getSettingVal("i18n.provider.require_scholar_approval", "true") !== "false",
+    });
+
+    const providerCard = el("div", { className: "card" }, [
+      el("h3", { text: "AI Translation Providers & Quota" }),
+      el("p", {
+        className: "muted",
+        text: "API keys are never stored in browser or APK code. Configure your secure backend proxy URL so Google Cloud Translation or Microsoft Translator keys stay strictly server-side.",
+      }),
+      el("div", { className: "field" }, [el("label", { text: "Primary Provider" }), providerSelect]),
+      el("div", { className: "field" }, [el("label", { text: "Backend Translation Proxy URL (Optional)" }), proxyIn]),
+      el("div", { className: "field" }, [el("label", { text: "Monthly Character Quota" }), quotaIn]),
+      el("label", { style: "display:flex; gap:8px; align-items:center; margin:8px 0;" }, [
+        scholarCheck,
+        el("span", { text: "Require scholar approval for Islamic terminology" }),
+      ]),
+      canManage ? el("button", {
+        className: "btn primary",
+        type: "button",
+        text: "Save Provider Settings",
+        onClick: () => {
+          const cleanUrl = proxyIn.value.trim();
+          if (cleanUrl && !/^https:\/\//i.test(cleanUrl)) {
+            return toast("Proxy URL must start with https://", true);
+          }
+          const cleanQuota = Math.max(1000, parseInt(quotaIn.value || "500000", 10) || 500000);
+          upsertSettingRaw("i18n.provider.primary", providerSelect.value, "Localization", "Primary Translation Provider", "Active AI translation provider.");
+          upsertSettingRaw("i18n.provider.backend_proxy_url", cleanUrl, "Localization", "Translation Backend Proxy URL", "Server-side proxy URL (no API secrets stored in clients).");
+          upsertSettingRaw("i18n.provider.monthly_quota", String(cleanQuota), "Localization", "Monthly Translation Quota", "Maximum characters per month.");
+          upsertSettingRaw("i18n.provider.require_scholar_approval", scholarCheck.checked ? "true" : "false", "Localization", "Require Scholar Approval", "Hold Islamic terminology edits for scholarly review.");
+          logAudit(session.email, session.role, "UPDATE", "i18n_provider", providerSelect.value, `Updated translation provider config (${providerSelect.value}, quota=${cleanQuota}).`);
+          toast("Saved AI translation provider settings.");
+          render();
+        },
+      }) : el("p", { className: "muted", text: "Read-only: Administrator permissions required to edit provider settings." }),
+    ]);
+
+    return el("div", { style: "display:flex; flex-direction:column; gap:16px;" }, [headerCard, langCards, editorCard, glossaryCard, providerCard]);
   }
 
   function renderMainShell() {

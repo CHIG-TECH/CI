@@ -146,10 +146,10 @@ class CoapOfflineFirstTest {
             v1Db.version = 1
             v1Db.close()
 
-            // Re-open with Room v3 and apply chained migrations MIGRATION_1_2 -> MIGRATION_2_3
+            // Re-open with Room v4 and apply chained migrations MIGRATION_1_2 -> MIGRATION_2_3 -> MIGRATION_3_4
             val migrated = Room.databaseBuilder(context, CoapDatabase::class.java, dbFile.absolutePath)
                 .openHelperFactory(FrameworkSQLiteOpenHelperFactory())
-                .addMigrations(CoapDatabase.MIGRATION_1_2, CoapDatabase.MIGRATION_2_3)
+                .addMigrations(CoapDatabase.MIGRATION_1_2, CoapDatabase.MIGRATION_2_3, CoapDatabase.MIGRATION_3_4)
                 .allowMainThreadQueries()
                 .build()
 

@@ -16,17 +16,30 @@ private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
+@Volatile
+private var appCheckProviderInstalled = false
+
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
-        if (FirebaseApp.getApps(context).isEmpty()) {
-            FirebaseApp.initializeApp(context)
+        // 1. Always verify/initialize FirebaseApp before accessing FirebaseApp or FirebaseAppCheck.
+        val initStatus = FirebaseBootstrap.ensureInitialized(context)
+        if (initStatus !is FirebaseInitStatus.Initialized) {
+            Log.w(TAG, "Skipping App Check setup because FirebaseApp is not ready: $initStatus")
+            return
+        }
+
+        val appContext = context.applicationContext ?: context
+        val firebaseApp = FirebaseApp.getApps(appContext).firstOrNull()
+        if (firebaseApp == null) {
+            Log.w(TAG, "Skipping App Check setup because no FirebaseApp instance is available.")
+            return
         }
 
         if (BuildConfig.DEBUG) {
             val debugToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)
             if (!debugToken.isNullOrEmpty()) {
-                val persistenceKey = FirebaseApp.getInstance().persistenceKey
-                val prefs = context.getSharedPreferences(
+                val persistenceKey = firebaseApp.persistenceKey
+                val prefs = appContext.getSharedPreferences(
                     "$DEBUG_STORE_PREFIX$persistenceKey",
                     Context.MODE_PRIVATE
                 )
@@ -39,22 +52,32 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 Log.w(TAG, "No debug token found in Intent extra.")
             }
 
-            FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
-                DebugAppCheckProviderFactory.getInstance()
-            )
-            Log.d(TAG, "DebugAppCheckProviderFactory installed.")
+            if (!appCheckProviderInstalled) {
+                FirebaseAppCheck.getInstance(firebaseApp).installAppCheckProviderFactory(
+                    DebugAppCheckProviderFactory.getInstance()
+                )
+                appCheckProviderInstalled = true
+                Log.d(TAG, "DebugAppCheckProviderFactory installed.")
+            } else {
+                Log.d(TAG, "DebugAppCheckProviderFactory already installed; skipping duplicate install.")
+            }
         } else {
-            val resId = context.resources.getIdentifier(
+            if (appCheckProviderInstalled) {
+                Log.d(TAG, "RecaptchaAppCheckProviderFactory already installed; skipping duplicate install.")
+                return
+            }
+            val resId = appContext.resources.getIdentifier(
                 RECAPTCHA_SITE_KEY_RES,
                 "string",
-                context.packageName
+                appContext.packageName
             )
             if (resId != 0) {
-                val siteKey = context.getString(resId)
+                val siteKey = appContext.getString(resId)
                 if (siteKey.isNotBlank()) {
-                    FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+                    FirebaseAppCheck.getInstance(firebaseApp).installAppCheckProviderFactory(
                         RecaptchaAppCheckProviderFactory.getInstance(siteKey)
                     )
+                    appCheckProviderInstalled = true
                     Log.d(TAG, "RecaptchaAppCheckProviderFactory installed.")
                 } else {
                     Log.e(TAG, "recaptcha_site_key resource string is blank.")
